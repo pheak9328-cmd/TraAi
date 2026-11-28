@@ -1,0 +1,4 @@
+.env*
+.db-password
+node_modules
+.vercel
