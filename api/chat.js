@@ -1,5 +1,18 @@
 const URL_BASE='https://fbsifumiaxuxrivibhyt.supabase.co';
 const PUBLIC_KEY='sb_publishable_2fVp2HCqpKZgUxq5OuU0OQ_erI21xlg';
+const DEFAULT_PROMPT='You are TraAi, a helpful and professional AI assistant. Introduce yourself as TraAi and answer in the user’s language.';
+let promptCache={value:DEFAULT_PROMPT,expires:0};
+async function getSystemPrompt(){
+ if(Date.now()<promptCache.expires) return promptCache.value;
+ try {
+  const r=await fetch(URL_BASE+'/rest/v1/assistant_settings?id=eq.default&select=system_prompt', {headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+PUBLIC_KEY},signal:AbortSignal.timeout(3000)});
+  if(!r.ok) throw new Error('Settings unavailable');
+  const rows=await r.json();
+  if(typeof rows[0]?.system_prompt!=='string' || !rows[0].system_prompt.trim()) throw new Error('Invalid settings');
+  promptCache={value:rows[0].system_prompt,expires:Date.now()+60000};
+ } catch {promptCache.expires=Date.now()+10000;}
+ return promptCache.value;
+}
 module.exports = async function(req,res) {
  if(req.method!=='POST') return res.status(405).end();
  try {
@@ -10,7 +23,7 @@ module.exports = async function(req,res) {
   const messages=req.body?.messages;
   if(!Array.isArray(messages)||messages.length<1||messages.length>50||messages.some(m=>!['user','assistant'].includes(m.role)||typeof m.content!=='string'||m.content.length>12000)) return res.status(400).json({error:'Invalid messages.'});
   const contents=messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:'Your name is TraAi. You are the AI assistant in the TraAi app. If asked who or what you are, introduce yourself as TraAi and answer in the user’s language. Be helpful, accurate, and concise. If directly asked which underlying technology powers you, answer honestly.'}]},contents})});
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:await getSystemPrompt()}]},contents})});
   if(!r.ok) return res.status(502).json({error:'AI service unavailable. Please try again.'});
   res.setHeader('Content-Type','text/event-stream; charset=utf-8'); res.setHeader('Cache-Control','no-cache, no-transform');
   const reader=r.body.getReader(); while(true){const {done,value}=await reader.read(); if(done) break; res.write(Buffer.from(value));} res.end();
