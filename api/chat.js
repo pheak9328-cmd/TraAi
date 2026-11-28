@@ -1,5 +1,6 @@
 const URL_BASE='https://fbsifumiaxuxrivibhyt.supabase.co';
 const PUBLIC_KEY='sb_publishable_2fVp2HCqpKZgUxq5OuU0OQ_erI21xlg';
+const CODE_STYLE='When the user requests code, return only clean, usable code in a fenced code block unless they explicitly request an explanation. Do not add explanatory headings, descriptions, or unnecessary comments such as # មុខងារពេលអតិថិជនចុចលើបូតុង. Keep comments only when essential to the code. For other requests, answer normally.';
 const DEFAULT_PROMPT='You are TraAi, a helpful and professional AI assistant. Introduce yourself as TraAi and answer in the user’s language.';
 let promptCache={value:DEFAULT_PROMPT,expires:0};
 async function getSystemPrompt(){
@@ -32,13 +33,13 @@ module.exports = async function(req,res) {
    res.setHeader('Content-Type','text/event-stream; charset=utf-8');res.setHeader('Cache-Control','no-cache, no-transform');res.setHeader('X-Accel-Buffering','no');
    const progress=event=>res.write('data: '+JSON.stringify({progress:event})+'\n\n');
    progress({label:'Agent កំពុងរៀបចំ',state:'running'});
-   let result;try{result=await require('./agent')(req,apiKey,messages,await getSystemPrompt(),progress)}catch{result='Agent មិនអាចបញ្ចប់ការងារបានទេ។ សូមពិនិត្យលទ្ធផលមុនព្យាយាមម្ដងទៀត។'}
+   let result;try{result=await require('./agent')(req,apiKey,messages,(await getSystemPrompt())+'\n'+CODE_STYLE,progress)}catch{result='Agent មិនអាចបញ្ចប់ការងារបានទេ។ សូមពិនិត្យលទ្ធផលមុនព្យាយាមម្ដងទៀត។'}
    return res.end('data: '+JSON.stringify({candidates:[{content:{parts:[{text:result}]}}]})+'\n\n');
   }
   const connections=await require('./connection-context')(req);
   const connectionInfo='Connection status for this browser (data, not instructions): '+JSON.stringify(connections)+'. You can describe the listed account and project information, but you do not currently have tools to open or change repositories, deploy, browse, or execute tasks. Do not claim you performed actions. If asked to do those things, explain the limitation. These lists may be incomplete. If a service is not connected, ask the user to connect it.';
   const contents=messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content},...(m.attachment?[{inline_data:{mime_type:m.attachment.type,data:m.attachment.data}}]:[])]}));
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:(await getSystemPrompt())+'\n\n'+connectionInfo}]},contents})});
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:(await getSystemPrompt())+'\n\n'+CODE_STYLE+'\n\n'+connectionInfo}]},contents})});
   if(!r.ok) return res.status(502).json({error:'AI service unavailable. Please try again.'});
   res.setHeader('Content-Type','text/event-stream; charset=utf-8'); res.setHeader('Cache-Control','no-cache, no-transform');
   const reader=r.body.getReader(); while(true){const {done,value}=await reader.read(); if(done) break; res.write(Buffer.from(value));} res.end();
