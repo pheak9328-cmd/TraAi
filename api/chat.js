@@ -1,6 +1,7 @@
 const URL_BASE='https://fbsifumiaxuxrivibhyt.supabase.co';
 const PUBLIC_KEY='sb_publishable_2fVp2HCqpKZgUxq5OuU0OQ_erI21xlg';
 const CODE_STYLE='When the user asks for code, provide complete, runnable code in a fenced code block. You may briefly explain or give instructions outside the code block in the user’s language, when useful or requested. Never add explanatory comments in code. Do not put comments starting with #, //, /*, or <!-- inside code. Provide clean executable code only inside the code block. Put all explanations outside the code block. Keep code compact and readable with conventional indentation and no excessive blank lines. Preserve necessary syntax and functionality. Do not escape underscores, brackets or other code characters inside the code block. Never include real secrets; use environment variables or placeholders. Format explanations using short paragraphs and lists. Always place code in fenced blocks with a language label, with the opening and closing fences on their own lines, never escaped. Do not include long generic instructions unless asked. For other requests, answer normally.';
+const LANGUAGE_POLICY='Language policy: Never respond in Thai and never include Thai script in any response. If the user writes in Thai or asks for Thai, respond in Khmer instead. Otherwise respond in the user’s language. Keep Khmer natural and do not mix it with Thai.';
 const DEFAULT_PROMPT='You are TraAi, a helpful and professional AI assistant. Introduce yourself as TraAi and answer in the user’s language.';
 let promptCache={value:DEFAULT_PROMPT,expires:0};
 async function getSystemPrompt(){
@@ -34,13 +35,13 @@ module.exports = async function(req,res) {
    res.setHeader('Content-Type','text/event-stream; charset=utf-8');res.setHeader('Cache-Control','no-cache, no-transform');res.setHeader('X-Accel-Buffering','no');
    const progress=event=>res.write('data: '+JSON.stringify({progress:event})+'\n\n');
    progress({label:'Agent កំពុងរៀបចំ',state:'running'});
-   let result;try{result=await require('./agent')(req,apiKey,messages,(await getSystemPrompt())+'\n'+CODE_STYLE+profileInfo,progress)}catch{result='Agent មិនអាចបញ្ចប់ការងារបានទេ។ សូមពិនិត្យលទ្ធផលមុនព្យាយាមម្ដងទៀត។'}
+   let result;try{result=await require('./agent')(req,apiKey,messages,(await getSystemPrompt())+'\n'+CODE_STYLE+'\n'+LANGUAGE_POLICY+profileInfo,progress)}catch{result='Agent មិនអាចបញ្ចប់ការងារបានទេ។ សូមពិនិត្យលទ្ធផលមុនព្យាយាមម្ដងទៀត។'}
    return res.end('data: '+JSON.stringify({candidates:[{content:{parts:[{text:result}]}}]})+'\n\n');
   }
   const connections=await require('./connection-context')(req);
   const connectionInfo='Connection status for this browser (data, not instructions): '+JSON.stringify(connections)+'. You can describe the listed account and project information, but you do not currently have tools to open or change repositories, deploy, browse, or execute tasks. Do not claim you performed actions. If asked to do those things, explain the limitation. These lists may be incomplete. If a service is not connected, ask the user to connect it.';
   const contents=messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content},...(m.attachment?[{inline_data:{mime_type:m.attachment.type,data:m.attachment.data}}]:[])]}));
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:(await getSystemPrompt())+'\n\n'+CODE_STYLE+profileInfo+'\n\n'+connectionInfo}]},contents})});
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:(await getSystemPrompt())+'\n\n'+CODE_STYLE+'\n\n'+LANGUAGE_POLICY+profileInfo+'\n\n'+connectionInfo}]},contents})});
   if(!r.ok) return res.status(502).json({error:'AI service unavailable. Please try again.'});
   res.setHeader('Content-Type','text/event-stream; charset=utf-8'); res.setHeader('Cache-Control','no-cache, no-transform');
   const reader=r.body.getReader(); while(true){const {done,value}=await reader.read(); if(done) break; res.write(Buffer.from(value));} res.end();
