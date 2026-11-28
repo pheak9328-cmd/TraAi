@@ -19,7 +19,8 @@ module.exports = async function handler(req, res) {
     if (!userResponse.ok) return res.status(401).json({ code: 'LOGIN', error: 'Sign in required' });
     const user = await userResponse.json();
     if (!user.id || !user.email_confirmed_at || !user.app_metadata?.providers?.includes('google')) return res.status(403).json({ code: 'LOGIN', error: 'Google sign in required' });
-    const headers = { apikey: SUPABASE_PAYMENT_SECRET, Authorization: `Bearer ${SUPABASE_PAYMENT_SECRET}`, 'Content-Type': 'application/json' };
+    const headers = { apikey: SUPABASE_PAYMENT_SECRET, 'Content-Type': 'application/json' };
+    if (!SUPABASE_PAYMENT_SECRET.startsWith('sb_secret_')) headers.Authorization = `Bearer ${SUPABASE_PAYMENT_SECRET}`;
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     if (body.action === 'create') {
       const id = crypto.randomUUID();
