@@ -10,19 +10,19 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
     const { SUPABASE_PAYMENT_SECRET, BAKONG_API_TOKEN, BAKONG_ACCOUNT_ID, BAKONG_MERCHANT_NAME, BAKONG_API_BASE_URL } = process.env;
-    if (!SUPABASE_PAYMENT_SECRET || !BAKONG_API_TOKEN || !BAKONG_ACCOUNT_ID || !BAKONG_MERCHANT_NAME || !BAKONG_API_BASE_URL) return res.status(503).json({ error: 'Payment is not configured' });
+    if (!SUPABASE_PAYMENT_SECRET || !BAKONG_API_TOKEN || !BAKONG_ACCOUNT_ID || !BAKONG_MERCHANT_NAME || !BAKONG_API_BASE_URL) return res.status(503).json({ code: 'CONFIG', error: 'Payment is not configured' });
     const url = new URL(BAKONG_API_BASE_URL);
     if (url.protocol !== 'https:' || !['api-bakong.nbc.gov.kh', 'api-bakong.nbc.org.kh', 'sit-api-bakong.nbc.gov.kh', 'sit-api-bakong.nbc.org.kh'].includes(url.hostname) || url.username || url.password || url.port) throw new Error('Invalid Bakong endpoint');
     const auth = req.headers.authorization || '';
-    if (!auth.startsWith('Bearer ')) return res.status(401).json({ error: 'Sign in required' });
+    if (!auth.startsWith('Bearer ')) return res.status(401).json({ code: 'LOGIN', error: 'Sign in required' });
     const userResponse = await fetch(supabase + '/auth/v1/user', { headers: { apikey: publicKey, Authorization: auth }, signal: AbortSignal.timeout(10000) });
-    if (!userResponse.ok) return res.status(401).json({ error: 'Sign in required' });
+    if (!userResponse.ok) return res.status(401).json({ code: 'LOGIN', error: 'Sign in required' });
     const user = await userResponse.json();
-    if (!user.id || !user.email_confirmed_at || !user.app_metadata?.providers?.includes('google')) return res.status(403).json({ error: 'Google sign in required' });
+    if (!user.id || !user.email_confirmed_at || !user.app_metadata?.providers?.includes('google')) return res.status(403).json({ code: 'LOGIN', error: 'Google sign in required' });
     const headers = { apikey: SUPABASE_PAYMENT_SECRET, Authorization: `Bearer ${SUPABASE_PAYMENT_SECRET}`, 'Content-Type': 'application/json' };
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     if (body.action === 'create') {
-      if (user.email?.toLowerCase() !== 'pheak9328@gmail.com') return res.status(503).json({ error: 'Payments are in testing' });
+      if (user.email?.toLowerCase() !== 'pheak9328@gmail.com') return res.status(503).json({ code: 'ADMIN_ONLY', error: 'Payments are in testing' });
       const id = crypto.randomUUID();
       const expires = Date.now() + 5 * 60 * 1000;
       const data = { currency: khqrData.currency.usd, amount: 0.01, billNumber: id.replaceAll('-', '').slice(0, 20), expirationTimestamp: expires };
@@ -54,6 +54,7 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: 'Unknown action' });
   } catch (err) {
     console.error('Premium payment error:', err.message);
-    return res.status(503).json({ error: 'Payment service unavailable' });
+    const known = { 'Invalid Bakong endpoint': 'BAKONG_URL', 'KHQR generation failed': 'KHQR', 'Could not create payment order': 'DATABASE', 'Could not read order': 'DATABASE', 'Could not activate payment': 'DATABASE', 'Payment verification unavailable': 'BAKONG_API', 'Payment details do not match': 'PAYMENT_MISMATCH' };
+    return res.status(503).json({ code: known[err.message] || 'UNAVAILABLE', error: 'Payment service unavailable' });
   }
 };
