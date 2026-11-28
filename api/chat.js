@@ -2,11 +2,7 @@ const URL_BASE='https://fbsifumiaxuxrivibhyt.supabase.co';
 const PUBLIC_KEY='sb_publishable_2fVp2HCqpKZgUxq5OuU0OQ_erI21xlg';
 module.exports = async function(req,res) {
  if(req.method!=='POST') return res.status(405).end();
- const token=(req.headers.authorization||'').replace(/^Bearer /,'');
- if(!token) return res.status(401).json({error:'Please sign in.'});
  try {
-  const auth=await fetch(URL_BASE+'/auth/v1/user',{headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token}});
-  if(!auth.ok) return res.status(401).json({error:'Session expired. Please sign in again.'});
   const keys=[process.env.GEMINI_API_KEY_1,process.env.GEMINI_API_KEY_2,process.env.GEMINI_API_KEY_3].filter(Boolean);
   if(!keys.length && process.env.GEMINI_API_KEY) keys.push(process.env.GEMINI_API_KEY);
   if(!keys.length) return res.status(503).json({error:'AI is not configured yet. Add the API key on the server.'});
