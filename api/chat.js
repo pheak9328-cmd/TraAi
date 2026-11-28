@@ -36,6 +36,7 @@ module.exports = async function(req,res) {
    res.setHeader('Content-Type','text/event-stream; charset=utf-8');res.setHeader('Cache-Control','no-cache, no-transform');res.setHeader('X-Accel-Buffering','no');
    const progress=event=>res.write('data: '+JSON.stringify({progress:{...event,label:stripThai(event.label),target:stripThai(event.target)}})+'\n\n');
    progress({label:'Agent កំពុងរៀបចំ',state:'running'});
+   progress({label:'Agent កំពុងរៀបចំ',state:'done'});
    let result;try{result=await require('./agent')(req,apiKey,messages,(await getSystemPrompt())+'\n'+CODE_STYLE+'\n'+LANGUAGE_POLICY+profileInfo,progress)}catch{result='Agent មិនអាចបញ្ចប់ការងារបានទេ។ សូមពិនិត្យលទ្ធផលមុនព្យាយាមម្ដងទៀត។'}
    return res.end('data: '+JSON.stringify({candidates:[{content:{parts:[{text:stripThai(result)}]}}]})+'\n\n');
   }

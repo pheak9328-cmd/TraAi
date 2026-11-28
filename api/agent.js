@@ -5,7 +5,7 @@ const schemas=[{name:'list_vercel_projects',description:'List projects accessibl
 function repo(v){return typeof v==='string'&&/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(v)&&!v.includes('..')}
 function path(v){return typeof v==='string'&&v.length<500&&!v.startsWith('/')&&!v.split('/').some(x=>x==='..'||x==='.')&&!/[\x00-\x1f]/.test(v)}
 const encodePath=p=>p.split('/').map(encodeURIComponent).join('/');
-async function agent(req,key,messages,systemPrompt,progress=()=>{}){const token=getToken(req);progress({label:'កំពុងពិនិត្យការភ្ជាប់ GitHub',state:'running'});const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','User-Agent':'TraAi','X-GitHub-Api-Version':'2022-11-28'};
+async function agent(req,key,messages,systemPrompt,progress=()=>{}){const token=getToken(req);progress({label:'កំពុងពិនិត្យ token GitHub',state:'running'});progress({label:'កំពុងពិនិត្យ token GitHub',state:token?'done':'error'});const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','User-Agent':'TraAi','X-GitHub-Api-Version':'2022-11-28'};
 async function api(url,options={}){let r=await fetch('https://api.github.com'+url,{...options,headers:{...headers,...options.headers},signal:AbortSignal.timeout(12000)});let data=await r.json().catch(()=>({}));if(!r.ok)return {error:'GitHub request failed',status:r.status,message:String(data.message||'').slice(0,200)};return data}
 let vc, knownProjects=new Map(),createdDeployments=new Set(),deploymentCount=0;const latest=messages.filter(m=>m.role==='user').at(-1)?.content||'';const deployRequested=/(deploy|deployment|redeploy|ដាក់.*(?:វេបសាយ|website|ឡើង|អនឡាញ)|បង្ហោះ|ឌីផ្លយ)/i.test(latest);
 async function vercel(){if(!vc)vc=await require('./vercel-agent')(req);return vc}
