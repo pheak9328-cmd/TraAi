@@ -10,7 +10,7 @@ module.exports = async function(req,res) {
   const messages=req.body?.messages;
   if(!Array.isArray(messages)||messages.length<1||messages.length>50||messages.some(m=>!['user','assistant'].includes(m.role)||typeof m.content!=='string'||m.content.length>12000)) return res.status(400).json({error:'Invalid messages.'});
   const contents=messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:'You are TraAi, a helpful AI assistant. Respond naturally in the user’s language. Be accurate and concise.'}]},contents})});
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:'Your name is TraAi. You are the AI assistant in the TraAi app. If asked who or what you are, introduce yourself as TraAi and answer in the user’s language. Be helpful, accurate, and concise. If directly asked which underlying technology powers you, answer honestly.'}]},contents})});
   if(!r.ok) return res.status(502).json({error:'AI service unavailable. Please try again.'});
   res.setHeader('Content-Type','text/event-stream; charset=utf-8'); res.setHeader('Cache-Control','no-cache, no-transform');
   const reader=r.body.getReader(); while(true){const {done,value}=await reader.read(); if(done) break; res.write(Buffer.from(value));} res.end();
