@@ -22,7 +22,6 @@ module.exports = async function handler(req, res) {
     const headers = { apikey: SUPABASE_PAYMENT_SECRET, Authorization: `Bearer ${SUPABASE_PAYMENT_SECRET}`, 'Content-Type': 'application/json' };
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     if (body.action === 'create') {
-      if (user.email?.toLowerCase() !== 'pheak9328@gmail.com') return res.status(503).json({ code: 'ADMIN_ONLY', error: 'Payments are in testing' });
       const id = crypto.randomUUID();
       const expires = Date.now() + 5 * 60 * 1000;
       const data = { currency: khqrData.currency.usd, amount: 0.01, billNumber: id.replaceAll('-', '').slice(0, 20), expirationTimestamp: expires };
