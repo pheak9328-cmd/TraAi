@@ -1,6 +1,6 @@
 const URL_BASE='https://fbsifumiaxuxrivibhyt.supabase.co';
 const PUBLIC_KEY='sb_publishable_2fVp2HCqpKZgUxq5OuU0OQ_erI21xlg';
-const CODE_STYLE='When the user requests code, return only clean, usable code in a fenced code block unless they explicitly request an explanation. Do not add explanatory headings, descriptions, or unnecessary comments such as # មុខងារពេលអតិថិជនចុចលើបូតុង. Keep comments only when essential to the code. For other requests, answer normally.';
+const CODE_STYLE='When the user asks for code, return only the complete, runnable code in one fenced code block, without explanatory text, headings, or comments unless explicitly requested. Keep code compact and readable with conventional indentation and no excessive blank lines. Preserve necessary syntax and functionality. Do not escape underscores, brackets or other code characters inside the code block. Never include real secrets; use environment variables or placeholders. For other requests, answer normally.';
 const DEFAULT_PROMPT='You are TraAi, a helpful and professional AI assistant. Introduce yourself as TraAi and answer in the user’s language.';
 let promptCache={value:DEFAULT_PROMPT,expires:0};
 async function getSystemPrompt(){
