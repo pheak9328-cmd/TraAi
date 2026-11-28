@@ -50,6 +50,7 @@ async function googleUser(googleOnly=true){
 }
 $('#googleCancel').onclick=()=>$('#googlePrompt').hidden=true;
 $('#googleStart').onclick=async()=>{try{sessionStorage.setItem('traai-google-draft',JSON.stringify({text:$('#input').value,attachment}));let u=new URL(base+'/auth/v1/authorize');u.searchParams.set('provider','google');if(navigator.userAgent.includes('TraAiAndroidOAuth')){let bytes=crypto.getRandomValues(new Uint8Array(48));let verifier=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');let digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));let challenge=btoa(String.fromCharCode(...digest)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');localStorage.setItem('traai-pkce',verifier);u.searchParams.set('redirect_to','com.traai.app://auth');u.searchParams.set('code_challenge',challenge);u.searchParams.set('code_challenge_method','s256')}else u.searchParams.set('redirect_to',location.origin+'/');location.href=u.href}catch{$('#authMessage').textContent='មិនអាចចាប់ផ្ដើម Google បានទេ។ សូមព្យាយាមម្ដងទៀត។'}};
+if(session?.access_token)$('#overlay').style.display='none';
 $('#authGoogle').disabled=true;$('#authMessage').textContent='កំពុងផ្ទៀងផ្ទាត់ការចូល...';
 const authReady=(async()=>{
  let h=new URLSearchParams(location.hash.slice(1));let callback=false;
@@ -67,7 +68,7 @@ const authReady=(async()=>{
  try{let d=JSON.parse(sessionStorage.getItem('traai-google-draft')||'null');if(d){$('#input').value=d.text||'';attachment=d.attachment||null;updateAttachment();sessionStorage.removeItem('traai-google-draft')}}catch{}
  let valid=await googleUser();$('#authGoogle').disabled=false;if($('#authMessage').textContent==='កំពុងផ្ទៀងផ្ទាត់ការចូល...')$('#authMessage').textContent='';
  if(valid===true||(valid===null&&session?.access_token)){$('#overlay').style.display='none';if(valid===true&&!profile)editProfile()}
- else if(valid===null)$('#authMessage').textContent='មិនអាចផ្ទៀងផ្ទាត់ការចូលបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត។';
+ else {$('#overlay').style.display='flex';if(valid===null)$('#authMessage').textContent='មិនអាចផ្ទៀងផ្ទាត់ការចូលបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត។'}
  return valid;
 })();
 const stripThai=s=>String(s||'').replace(/[\u0E00-\u0E7F]/g,'');
