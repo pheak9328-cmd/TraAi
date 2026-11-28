@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('public/index.html','utf8');
 const validator=html.slice(html.indexOf('let authCheck=null;'),html.indexOf("$('#googleCancel').onclick"));
-const init=html.slice(html.indexOf("if(session?.access_token)$('#overlay').style.display='none';"),html.indexOf('\nconst stripThai='));
+const init=html.slice(html.indexOf("if(session?.access_token)$('#overlay').style.display='none';"),html.indexOf('\nlet noticeClient='));
 function harness(saved,hash,handler){
  let store=new Map(Object.entries(saved||{})), elements=new Map();
  const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
