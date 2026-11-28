@@ -4,7 +4,7 @@ Object.assign(process.env,{SUPABASE_PAYMENT_SECRET:'service-test',BAKONG_API_TOK
 let order, tx={hash:'a'.repeat(64),toAccountId:'test@bkrt',currency:'USD',amount:0.01}, completed=0;
 const response = data => ({ok:true,json:async()=>data});
 global.fetch=async (url,options={})=>{url=String(url);
- if(url.endsWith('/auth/v1/user'))return response({id:'11111111-1111-4111-8111-111111111111',email_confirmed_at:'yes',app_metadata:{providers:['google']}});
+ if(url.endsWith('/auth/v1/user'))return response({id:'11111111-1111-4111-8111-111111111111',email:'pheak9328@gmail.com',email_confirmed_at:'yes',app_metadata:{providers:['google']}});
  if(url.endsWith('/rest/v1/premium_payment_orders')){order=JSON.parse(options.body);order.status='pending';return response(null)}
  if(url.includes('/premium_payment_orders?'))return response([order]);
  if(url.endsWith('/v1/check_transaction_by_md5'))return response({responseCode:0,data:tx});
