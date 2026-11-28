@@ -26,8 +26,10 @@ module.exports = async function(req,res) {
   const githubReadRequest=/github/i.test(last)&&/(អាន|មើល|បញ្ជី|រាយ|read|list|show|inspect|view)/i.test(last);
   if(req.body?.mode==='agent'||githubReadRequest){
    if(req.headers.origin!=='https://traai.vercel.app')return res.status(403).json({error:'Invalid request origin.'});
-   const result=await require('./agent')(req,apiKey,messages,await getSystemPrompt());
-   res.setHeader('Content-Type','text/event-stream; charset=utf-8');res.setHeader('Cache-Control','no-cache, no-transform');
+   res.setHeader('Content-Type','text/event-stream; charset=utf-8');res.setHeader('Cache-Control','no-cache, no-transform');res.setHeader('X-Accel-Buffering','no');
+   const progress=event=>res.write('data: '+JSON.stringify({progress:event})+'\n\n');
+   progress({label:'Agent កំពុងរៀបចំ',state:'running'});
+   let result;try{result=await require('./agent')(req,apiKey,messages,await getSystemPrompt(),progress)}catch{result='Agent មិនអាចបញ្ចប់ការងារបានទេ។ សូមពិនិត្យលទ្ធផលមុនព្យាយាមម្ដងទៀត។'}
    return res.end('data: '+JSON.stringify({candidates:[{content:{parts:[{text:result}]}}]})+'\n\n');
   }
   const connections=await require('./connection-context')(req);
