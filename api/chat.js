@@ -22,7 +22,9 @@ module.exports = async function(req,res) {
   const apiKey=keys[require('crypto').randomInt(keys.length)];
   const messages=req.body?.messages;
   if(!Array.isArray(messages)||messages.length<1||messages.length>50||messages.some(m=>!['user','assistant'].includes(m.role)||typeof m.content!=='string'||m.content.length>12000)) return res.status(400).json({error:'Invalid messages.'});
-  if(req.body?.mode==='agent'){
+  const last=messages[messages.length-1]?.content||'';
+  const githubReadRequest=/github/i.test(last)&&/(អាន|មើល|បញ្ជី|រាយ|read|list|show|inspect|view)/i.test(last);
+  if(req.body?.mode==='agent'||githubReadRequest){
    if(req.headers.origin!=='https://traai.vercel.app')return res.status(403).json({error:'Invalid request origin.'});
    const result=await require('./agent')(req,apiKey,messages,await getSystemPrompt());
    res.setHeader('Content-Type','text/event-stream; charset=utf-8');res.setHeader('Cache-Control','no-cache, no-transform');
