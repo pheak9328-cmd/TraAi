@@ -37,6 +37,11 @@ module.exports = async function(req,res) {
   if((req.body?.mode==='agent'||githubReadRequest)&&messages.some(m=>m.attachment))return res.status(400).json({error:'Attachments are available in Chat mode only. Start a new chat for Agent.'});
   if(req.body?.mode==='agent'||githubReadRequest){
    if(req.headers.origin!=='https://traai.vercel.app')return res.status(403).json({error:'Invalid request origin.'});
+   const auth=req.headers.authorization||'';
+   if(!/^Bearer [^\s]+$/.test(auth))return res.status(401).json({error:'Please sign in with Google to use Agent.'});
+   let identity;
+   try{const response=await fetch('https://fbsifumiaxuxrivibhyt.supabase.co/auth/v1/user',{headers:{apikey:'sb_publishable_2fVp2HCqpKZgUxq5OuU0OQ_erI21xlg',Authorization:auth},signal:AbortSignal.timeout(10000)});if(!response.ok)return res.status(401).json({error:'Please sign in with Google again.'});identity=await response.json()}catch{return res.status(503).json({error:'Unable to verify your account. Please try again.'})}
+   if(!identity.id||!(identity.app_metadata?.provider==='google'||identity.app_metadata?.providers?.includes('google')))return res.status(403).json({error:'Google sign-in is required.'});
    res.setHeader('Content-Type','text/event-stream; charset=utf-8');res.setHeader('Cache-Control','no-cache, no-transform');res.setHeader('X-Accel-Buffering','no');
    const progress=event=>res.write('data: '+JSON.stringify({progress:{...event,label:stripThai(event.label),target:stripThai(event.target)}})+'\n\n');
    progress({label:'Agent កំពុងរៀបចំ',state:'running'});
