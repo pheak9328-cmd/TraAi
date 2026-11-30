@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1100, initial-scale=1.0">
+<title>TraAi API — Developer Portal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23222222'/%3E%3Ctext x='32' y='48' text-anchor='middle' font-size='48' fill='white'%3E%E2%9C%A7%3C/text%3E%3C/svg%3E">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans Khmer',sans-serif;background:#ffffff;color:#1a1a1a;line-height:1.6;font-size:14px}
+.container{max-width:900px;margin:0 auto;padding:40px 20px}
+
+/* Header */
+.header{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid #e5e7eb;margin-bottom:48px}
+.logo{font-size:18px;font-weight:700;color:#1a1a1a}
+.nav-links a{color:#6b7280;text-decoration:none;margin-left:24px;font-size:12px}
+.nav-links a:hover{color:#1a1a1a}
+
+/* Hero */
+.hero{text-align:center;padding:40px 0 60px}
+.hero-badge{display:inline-block;padding:4px 12px;background:#f3f4f6;border-radius:16px;font-size:11px;color:#6b7280;margin-bottom:16px;text-transform:uppercase;letter-spacing:1px}
+.hero h1{font-size:32px;font-weight:700;line-height:1.2;margin-bottom:16px;color:#1a1a1a}
+.hero p{font-size:14px;color:#6b7280;max-width:600px;margin:0 auto 24px}
+.hero-buttons{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;border:none;transition:all .2s}
+.btn-primary{background:#1a1a1a;color:#ffffff}
+.btn-primary:hover{background:#333}
+.btn-secondary{background:#f3f4f6;color:#374151}
+.btn-secondary:hover{background:#e5e7eb}
+.btn-sm{padding:6px 12px;font-size:11px;border-radius:6px}
+.btn-danger{background:#fee2e2;color:#dc2626}
+.btn-danger:hover{background:#fecaca}
+
+/* Section */
+.section{margin-bottom:60px}
+.section-badge{display:inline-block;padding:4px 12px;background:#f3f4f6;color:#6b7280;border-radius:16px;font-size:11px;font-weight:600;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px}
+.section h2{font-size:24px;font-weight:700;margin-bottom:12px;color:#1a1a1a}
+.section>p{font-size:13px;color:#6b7280;margin-bottom:24px}
+
+/* Key Management */
+.key-management{background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:24px;margin-bottom:24px}
+.key-form{display:flex;gap:8px;margin-bottom:16px}
+.key-form input{flex:1;padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:12px;outline:none;background:#ffffff;color:#1a1a1a}
+.key-form input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,0.1)}
+.key-form input::placeholder{color:#9ca3af}
+.keys-list{display:flex;flex-direction:column;gap:8px}
+.key-item{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px}
+.key-info{flex:1}
+.key-name{font-weight:600;color:#1a1a1a;margin-bottom:2px;font-size:13px}
+.key-prefix{font-family:'Courier New',monospace;font-size:11px;color:#6b7280}
+.key-meta{font-size:10px;color:#9ca3af;margin-top:2px}
+.key-actions{display:flex;gap:8px}
+
+/* Steps */
+.steps{display:flex;flex-direction:column;gap:16px}
+.step{background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:20px}
+.step-number{display:inline-flex;width:32px;height:32px;background:#1a1a1a;color:#ffffff;border-radius:8px;align-items:center;justify-content:center;font-size:14px;font-weight:700;margin-bottom:12px}
+.step h3{font-size:16px;font-weight:600;margin-bottom:8px;color:#1a1a1a}
+.step p{color:#6b7280;margin-bottom:12px;font-size:13px}
+.step-note{color:#d97706;font-size:11px;margin-top:8px;padding:8px;background:#fef3c7;border-radius:6px;border:1px solid #fde68a}
+
+/* Code blocks */
+.code-block{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;overflow-x:auto;overflow-wrap:break-word;word-wrap:break-word;word-break:break-all;font-family:'Courier New',monospace;font-size:11px;line-height:1.6;position:relative;color:#1e293b;max-width:100%;box-sizing:border-box}
+.code-block .copy-btn{position:absolute;top:8px;right:8px;background:#e2e8f0;border:none;padding:4px 8px;border-radius:4px;font-size:10px;cursor:pointer;color:#64748b}
+.code-block .copy-btn:hover{background:#cbd5e1;color:#334155}
+.code-block .kw{color:#7c3aed}
+.code-block .str{color:#059669}
+.code-block .cm{color:#94a3b8;font-style:italic}
+.code-block .fn{color:#2563eb}
+.code-block .num{color:#ea580c}
+
+/* Endpoint */
+.endpoint{background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px;overflow-wrap:break-word;word-wrap:break-word;word-break:break-all;max-width:100%;box-sizing:border-box}
+.endpoint-method{display:inline-block;padding:3px 10px;background:#dcfce7;color:#16a34a;border-radius:5px;font-size:10px;font-weight:700;font-family:monospace;margin-right:8px}
+.endpoint-url{font-family:monospace;font-size:12px;color:#374151;overflow-wrap:break-word;word-wrap:break-word;word-break:break-all}
+
+/* New key display */
+.new-key-display{background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:16px;margin-top:16px;display:none}
+.new-key-display.show{display:block}
+.new-key-value{font-family:'Courier New',monospace;font-size:11px;color:#166534;word-break:break-all;margin-bottom:8px}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#ffffff;padding:10px 20px;border-radius:6px;font-size:12px;opacity:0;transition:opacity .3s;z-index:1000;font-weight:600}
+.toast.show{opacity:1}
+
+/* Footer */
+.footer{text-align:center;padding:40px 0;border-top:1px solid #e5e7eb;color:#6b7280;font-size:14px}
+.footer a{color:#2563eb;text-decoration:none}
+.footer a:hover{text-decoration:underline}
+
+/* Login overlay */
+.login-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:50}
+.login-modal{background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;padding:32px;width:min(400px,90%);text-align:center}
+.login-modal h2{margin-bottom:8px;color:#1a1a1a}
+.login-modal p{color:#6b7280;margin-bottom:20px}
+
+/* Compact styles applied to all screen sizes */
+.container{max-width:1100px;padding:40px 20px}
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">✧ TraAi API</div>
+    <div class="nav-links">
+      <a href="/">← ត្រឡប់</a>
+      <a href="#docs">ឯកសារ</a>
+      <a href="#keys">API Keys</a>
+      <span id="userStatus" style="color:#666;font-size:13px"></span>
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-badge">DEVELOPER PORTAL</div>
+    <h1>API របស់អ្នក<br>ទៅជាមួយ TraAi។</h1>
+    <p>បង្កើតកម្មវិធីជាមួយ TraAi AI។ ងាយស្រួល រហ័ស និងមានឯកសារពេញលេញ។ ប្រើ API key តែមួយគត់ ដើម្បីចាប់ផ្តើម។</p>
+    <div class="hero-buttons">
+      <a href="#keys" class="btn btn-primary">↓ បង្កើត API Key</a>
+      <a href="#docs" class="btn btn-secondary">មើលឯកសារ ↗</a>
+    </div>
+  </div>
+
+  <!-- API Keys Section -->
+  <div class="section" id="keys">
+    <div class="section-badge">GET STARTED</div>
+    <h2>គ្រប់គ្រង API Keys របស់អ្នក</h2>
+    <p>បង្កើត key ថ្មី មើល keys ដែលមាន និងលុប keys ចាស់។ រក្សា key ឱ្យសុវត្ថិភាព។</p>
+
+    <div class="key-management">
+      <div class="key-form">
+        <input type="text" id="keyName" placeholder="ឈ្មោះ key (ឧ. MyApp, Production, Test)">
+        <button class="btn btn-primary btn-sm" id="createKeyBtn" onclick="createKey()">បង្កើត Key</button>
+      </div>
+      <div class="keys-list" id="keysList"></div>
+      <div class="new-key-display" id="newKeyDisplay">
+        <div style="font-weight:600;margin-bottom:8px;color:#f59e0b">⚠️ ចម្លង key នេះឥឡូវ — អ្នកនឹងមិនឃើញវាម្តងទៀតទេ!</div>
+        <div class="new-key-value" id="newKeyValue"></div>
+        <button class="btn btn-secondary btn-sm" onclick="copyKey()">📋 ចម្លង Key</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Documentation Section -->
+  <div class="section" id="docs">
+    <div class="section-badge">QUICK START</div>
+    <h2>ចាប់ផ្តើមក្នុង ៣ ជំហាន</h2>
+    <p>ធ្វើតាមជំហានទាំងនេះដើម្បីប្រើ TraAi API។</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-number">01</div>
+        <h3>បង្កើត API Key</h3>
+        <p>ចូលទៅកាន់ផ្នែក API Keys ខាងលើ ហើយបង្កើត key ថ្មី។ ចម្លង key នោះទុក — អ្នកនឹងមិនឃើញវាម្តងទៀតទេ!</p>
+      </div>
+
+      <div class="step">
+        <div class="step-number">02</div>
+        <h3>ផ្ញើសំណើទៅ API</h3>
+        <p>ប្រើ POST request ទៅ endpoint ខាងក្រោម ជាមួយ API key ក្នុង header។</p>
+        <div class="endpoint">
+          <span class="endpoint-method">POST</span>
+          <span class="endpoint-url">https://traai.vercel.app/api/v1/chat</span>
+        </div>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">ចម្លង</button>
+<span class="kw">curl</span> -X POST https://traai.vercel.app/api/v1/chat \
+  -H <span class="str">"x-api-key: YOUR_API_KEY"</span> \
+  -H <span class="str">"Content-Type: application/json"</span> \
+  -d <span class="str">'{
+    "messages": [
+      {"role": "user", "content": "ជំរាបសួរ!"}
+    ]
+  }'</span>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-number">03</div>
+        <h3>ទទួលចម្លើយភ្លាមៗ</h3>
+        <p>API នឹងផ្ញើចម្លើយជា SSE stream។ អ្នកអាចបង្ហាញវាភ្លាមៗដូច ChatGPT។</p>
+        <div class="code-block">
+<span class="cm">// JavaScript example</span>
+<span class="kw">const</span> response = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">'https://traai.vercel.app/api/v1/chat'</span>, {
+  method: <span class="str">'POST'</span>,
+  headers: {
+    <span class="str">'x-api-key'</span>: <span class="str">'trai_your_key_here'</span>,
+    <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span>
+  },
+  body: <span class="fn">JSON.stringify</span>({
+    messages: [{role: <span class="str">'user'</span>, content: <span class="str">'ជំរាបសួរ!'</span>}]
+  })
+});
+
+<span class="kw">const</span> reader = response.body.<span class="fn">getReader</span>();
+<span class="kw">const</span> decoder = <span class="kw">new</span> <span class="fn">TextDecoder</span>();
+
+<span class="kw">while</span> (<span class="kw">true</span>) {
+  <span class="kw">const</span> {done, value} = <span class="kw">await</span> reader.<span class="fn">read</span>();
+  <span class="kw">if</span> (done) <span class="kw">break</span>;
+  <span class="kw">const</span> text = decoder.<span class="fn">decode</span>(value);
+  <span class="kw">for</span> (<span class="kw">const</span> line <span class="kw">of</span> text.<span class="fn">split</span>(<span class="str">'\n'</span>)) {
+    <span class="kw">if</span> (line.<span class="fn">startsWith</span>(<span class="str">'data: '</span>)) {
+      <span class="kw">const</span> data = <span class="fn">JSON.parse</span>(line.<span class="fn">slice</span>(<span class="num">6</span>));
+      <span class="kw">const</span> chunk = data.candidates?.[<span class="num">0</span>]?.content?.parts?.[<span class="num">0</span>]?.text;
+      <span class="kw">if</span> (chunk) process.stdout.<span class="fn">write</span>(chunk);
+    }
+  }
+}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- More Examples -->
+  <div class="section">
+    <div class="section-badge">EXAMPLES</div>
+    <h2>ឧទាហរណ៍បន្ថែម</h2>
+    <p>Python, multi-turn conversations និង error handling។</p>
+
+    <div class="steps">
+      <div class="step">
+        <h3>🐍 Python Example</h3>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">ចម្លង</button>
+<span class="kw">import</span> requests, json
+
+response = requests.<span class="fn">post</span>(
+    <span class="str">'https://traai.vercel.app/api/v1/chat'</span>,
+    headers={<span class="str">'x-api-key'</span>: <span class="str">'trai_your_key'</span>},
+    json={<span class="str">'messages'</span>: [{<span class="str">'role'</span>: <span class="str">'user'</span>, <span class="str">'content'</span>: <span class="str">'ជំរាបសួរ!'</span>}]},
+    stream=<span class="kw">True</span>
+)
+
+<span class="kw">for</span> line <span class="kw">in</span> response.<span class="fn">iter_lines</span>():
+    <span class="kw">if</span> line <span class="kw">and</span> line.<span class="fn">startswith</span>(<span class="str">b'data: '</span>):
+        data = json.<span class="fn">loads</span>(line[<span class="num">6</span>:])
+        chunk = data[<span class="str">'candidates'</span>][<span class="num">0</span>][<span class="str">'content'</span>][<span class="str">'parts'</span>][<span class="num">0</span>].<span class="fn">get</span>(<span class="str">'text'</span>, <span class="str">''</span>)
+        <span class="fn">print</span>(chunk, end=<span class="str">''</span>, flush=<span class="kw">True</span>)
+        </div>
+      </div>
+
+      <div class="step">
+        <h3>💬 Multi-turn Conversation</h3>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">ចម្លង</button>
+{
+  <span class="str">"messages"</span>: [
+    {<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"ខ្ញុំឈ្មោះ សុភា"</span>},
+    {<span class="str">"role"</span>: <span class="str">"assistant"</span>, <span class="str">"content"</span>: <span class="str">"សួស្តី សុភា! តើខ្ញុំអាចជួយអ្វី?"</span>},
+    {<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"ខ្ញុំឈ្មោះអ្វី?"</span>}
+  ]
+}
+        </div>
+      </div>
+
+      <div class="step">
+        <h3>⚠️ Error Handling</h3>
+        <div class="code-block">
+{
+  <span class="str">"error"</span>: <span class="str">"Invalid API key"</span>,
+  <span class="str">"code"</span>: <span class="str">"invalid_api_key"</span>
+}
+
+<span class="cm">// HTTP Status codes:</span>
+<span class="cm">// 401 - Invalid or missing API key</span>
+<span class="cm">// 400 - Invalid request body</span>
+<span class="cm">// 429 - Rate limit exceeded (100/day)</span>
+<span class="cm">// 502 - AI service unavailable</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rate Limits -->
+  <div class="section">
+    <div class="section-badge">LIMITS & SECURITY</div>
+    <h2>ការកំណត់ និងសុវត្ថិភាព</h2>
+    <p>API មានការកំណត់ដើម្បីធានាសុវត្ថិភាព និងដំណើរការល្អ។</p>
+
+    <div class="steps">
+      <div class="step">
+        <h3>🚦 Rate Limit</h3>
+        <p><strong style="color:#fff">100 requests/ថ្ងៃ</strong> ក្នុងមួយ API key។ ប្រសិនបើលើស នឹងទទួលបាន HTTP 429។</p>
+      </div>
+      <div class="step">
+        <h3>📝 Message Limit</h3>
+        <p><strong style="color:#fff">1-50 messages</strong> ក្នុងមួយ request។ រាល់ message អាចមានអតិបរមា 12,000 តួអក្សរ។</p>
+      </div>
+      <div class="step">
+        <h3>🔒 Security</h3>
+        <p>រក្សា API key ឱ្យសុវត្ថិភាព។ កុំបង្ហាញវានៅក្នុង code ឬ repository ជាសាធារណៈ។ ប្រើ environment variables។</p>
+        <div class="step-note">⚠️ កុំផ្ញើ password ឬ token ផ្សេងទៀតតាម API messages។</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <p>✧ TraAi API · Built with <a href="https://github.com" target="_blank">GitHub</a> · <a href="https://vercel.com" target="_blank">Vercel</a> · <a href="https://supabase.com" target="_blank">Supabase</a> · <a href="/support" target="_blank">Support</a></p>
+  </div>
+</div>
+
+<!-- Login overlay -->
+<div class="login-overlay" id="loginOverlay" style="display:none">
+  <div class="login-modal">
+    <h2>✧ TraAi API</h2>
+    <p>សូមចូលដោយគណនី Google ដើម្បីគ្រប់គ្រង API keys</p>
+    <button class="btn btn-primary" id="googleLoginBtn" style="width:100%">ចូលដោយ Google</button>
+    <p style="margin-top:12px"><a href="/" style="color:#888">← ត្រឡប់ទៅ Chat</a></p>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const base='https://fbsifumiaxuxrivibhyt.supabase.co', key='sb_publishable_2fVp2HCqpKZgUxq5OuU0OQ_erI21xlg';
+let session=null;
+try{session=JSON.parse(localStorage.getItem('traai-session')||'null')}catch{}
+
+const $=s=>document.querySelector(s);
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+function getToken(){return session?.access_token||''}
+
+// Check auth
+async function checkAuth(){
+  if(!session?.access_token){$('#loginOverlay').style.display='flex';return false}
+  try{
+    const r=await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+session.access_token}});
+    if(!r.ok)throw 0;
+    const u=await r.json();
+    $('#userStatus').textContent=u.email||'Logged in';
+    $('#loginOverlay').style.display='none';
+    return true;
+  }catch{
+    $('#loginOverlay').style.display='flex';
+    return false;
+  }
+}
+
+// Google login
+$('#googleLoginBtn').onclick=async()=>{
+  try{
+    let u=new URL(base+'/auth/v1/authorize');
+    u.searchParams.set('provider','google');
+    u.searchParams.set('prompt','select_account');
+    u.searchParams.set('redirect_to',location.origin+'/api-callback');
+    location.href=u.href;
+  }catch{toast('Failed to start login')}
+};
+
+// Load keys
+async function loadKeys(){
+  if(!await checkAuth())return;
+  try{
+    const r=await fetch('/api/api-keys',{headers:{Authorization:'Bearer '+getToken()}});
+    if(!r.ok)throw 0;
+    const{keys}=await r.json();
+    renderKeys(keys);
+  }catch{toast('Failed to load keys')}
+}
+
+function renderKeys(keys){
+  const list=$('#keysList');
+  if(!keys.length){list.innerHTML='<p style="color:#888;text-align:center;padding:20px">មិនទាន់មាន API keys។ បង្កើតមួយខាងលើ។</p>';return}
+  list.innerHTML=keys.map(k=>`
+    <div class="key-item">
+      <div class="key-info">
+        <div class="key-name">${esc(k.name)} <span style="background:#1a3a1a;color:#4ade80;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600">Active</span></div>
+        <div class="key-prefix">${k.key_prefix}</div>
+        <div class="key-meta">${k.requests_count||0} requests · Created ${new Date(k.created_at).toLocaleDateString()}</div>
+      </div>
+      <div class="key-actions">
+        <button class="btn btn-danger btn-sm" onclick="deleteKey('${k.id}',this)">លុប</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+async function createKey(){
+  const name=$('#keyName').value.trim()||'Default';
+  const btn=$('#createKeyBtn');
+  btn.disabled=true;btn.textContent='កំពុងបង្កើត...';
+  try{
+    const r=await fetch('/api/api-keys',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+getToken()},
+      body:JSON.stringify({name})
+    });
+    if(!r.ok)throw new Error((await r.json()).error||'Failed');
+    const data=await r.json();
+    $('#newKeyValue').textContent=data.key;
+    $('#newKeyDisplay').classList.add('show');
+    $('#keyName').value='';
+    toast('✓ API key បានបង្កើត!');
+    loadKeys();
+  }catch(e){toast('✗ '+e.message)}finally{btn.disabled=false;btn.textContent='បង្កើត Key'}
+}
+
+async function deleteKey(id,btn){
+  if(!confirm('តើអ្នកប្រាកដថាចង់លុប key នេះ? វានឹងឈប់ដំណើរការភ្លាមៗ។'))return;
+  btn.disabled=true;
+  try{
+    const r=await fetch('/api/api-keys?id='+id,{method:'DELETE',headers:{Authorization:'Bearer '+getToken()}});
+    if(!r.ok)throw 0;
+    toast('✓ Key បានលុប');
+    loadKeys();
+  }catch{toast('✗ មិនអាចលុប key');btn.disabled=false}
+}
+
+function copyKey(){
+  navigator.clipboard.writeText($('#newKeyValue').textContent).then(()=>toast('✓ បានចម្លង key!'));
+}
+
+function copyCode(btn){
+  const block=btn.parentElement;
+  const text=block.textContent.replace('ចម្លង','').trim();
+  navigator.clipboard.writeText(text).then(()=>{btn.textContent='✓ បានចម្លង';setTimeout(()=>btn.textContent='ចម្លង',2000)});
+}
+
+// Smooth scroll
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.onclick=e=>{e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth'})}
+});
+
+// Init
+loadKeys();
+</script>
+</body>
+</html>
