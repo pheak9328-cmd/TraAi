@@ -28,32 +28,44 @@ document.querySelectorAll('.suggestions button').forEach(b=>b.onclick=()=>{$('#i
 $('#imageClose').onclick=()=>{$('#imageViewer').hidden=true;$('#largeImage').removeAttribute('src')};$('#imageViewer').onclick=e=>{if(e.target===$('#imageViewer'))$('#imageClose').click()};
 const attachButton=$('#attachButton'),attachMenu=$('#attachMenu');function closeAttach(){attachMenu.hidden=true;attachButton.setAttribute('aria-expanded','false')}attachButton.onclick=()=>{attachMenu.hidden=!attachMenu.hidden;attachButton.setAttribute('aria-expanded',String(!attachMenu.hidden))};document.addEventListener('click',e=>{if(!e.target.closest('.attach-wrap'))closeAttach()});$('#takePhoto').onclick=()=>{closeAttach();$('#cameraInput').click()};$('#chooseImage').onclick=()=>{closeAttach();$('#imageInput').click()};$('#chooseFile').onclick=()=>{closeAttach();$('#fileInput').click()};function updateAttachment(){let p=$('#attachmentPreview');p.hidden=!attachment;p.textContent='';if(attachment){let label;if(attachment.type.startsWith('image/')){label=document.createElement('img');label.src='data:'+attachment.type+';base64,'+attachment.data;label.alt='រូបភាពដែលបានជ្រើស'}else{label=document.createElement('span');label.className='attachment-name';label.textContent='📎 '+attachment.name}let remove=document.createElement('button');remove.type='button';remove.setAttribute('aria-label','Remove attachment');remove.textContent='×';remove.onclick=()=>{attachment=null;updateAttachment()};p.append(label,remove)}}for(let input of [$('#cameraInput'),$('#imageInput'),$('#fileInput')])input.onchange=async()=>{let f=input.files[0];input.value='';if(!f)return;if(f.size>2*1024*1024){alert('ឯកសារត្រូវមានទំហំមិនលើស 2 MB។');return}let type=f.type||(/\.(txt|md|csv)$/i.test(f.name)?'text/plain':/\.pdf$/i.test(f.name)?'application/pdf':'');if(!['image/jpeg','image/png','image/webp','application/pdf','text/plain','text/markdown','text/csv'].includes(type)){alert('គាំទ្រ JPG, PNG, WEBP, PDF និងឯកសារអត្ថបទប៉ុណ្ណោះ។');return}let reader=new FileReader();reader.onload=()=>{attachment={name:f.name.slice(0,150),type,data:String(reader.result).split(',')[1]};updateAttachment()};reader.onerror=()=>alert('មិនអាចអានឯកសារនេះបានទេ។');reader.readAsDataURL(f)};
 async function refreshPremium(){const token=session?.access_token;if(!token){premiumBadge=false;showProfile();$('#ownProfileVerified').setAttribute('hidden','');return}let verified=false;try{let r=await fetch(base+'/rest/v1/rpc/my_premium_status',{method:'POST',headers:headers(),body:'{}'});verified=r.ok&&(await r.json())===true}catch{}if(session?.access_token!==token)return;premiumBadge=verified;showProfile();$('#ownProfileVerified').toggleAttribute('hidden',!verified)}setInterval(refreshPremium,60000);setTimeout(refreshPremium,2500);
-let authCheck=null;
+let authCheck=null,authCheckTime=0;
 function saveSession(value){session=value;localStorage.setItem('traai-session',JSON.stringify(value))}
+function tokenExpiry(token){try{let payload=JSON.parse(atob(token.split('.')[1]));return (payload.exp||0)*1000}catch{return 0}}
 async function googleUser(googleOnly=true){
  if(!session?.access_token)return false;
+ let now=Date.now();
+ if(authCheck&&now-authCheckTime<30000)return authCheck;
  if(authCheck)return authCheck;
  authCheck=(async()=>{
   try{
-   let r=await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+session.access_token}});
-   if((r.status===401||r.status===403)&&session.refresh_token){
-    let rr=await fetch(base+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});
+   let exp=tokenExpiry(session.access_token);
+   let sig=ms=>{try{return AbortSignal.timeout(ms)}catch{return undefined}};
+   if(exp>now+60000){
+    let r=await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+session.access_token},signal:sig(5000)});
+    if(r.ok){let u=await r.json();let valid=!googleOnly||u.app_metadata?.provider==='google'||u.app_metadata?.providers?.includes('google');if(valid){authCheckTime=now;refreshPremium();return true}session=null;localStorage.removeItem('traai-session');return false}
+    if(r.status!==401&&r.status!==403)return null;
+   }
+   if(session.refresh_token){
+    let rr=await fetch(base+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token}),signal:sig(8000)});
     if(!rr.ok){if(rr.status===400||rr.status===401){session=null;localStorage.removeItem('traai-session');return false}return null}
     let renewed=await rr.json();if(!renewed.access_token||!renewed.refresh_token)return null;saveSession(renewed);
-    r=await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+session.access_token}});
+    let r2=await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+session.access_token},signal:sig(5000)});
+    if(!r2.ok){if(r2.status===401||r2.status===403){session=null;localStorage.removeItem('traai-session');return false}return null}
+    let u2=await r2.json();let valid2=!googleOnly||u2.app_metadata?.provider==='google'||u2.app_metadata?.providers?.includes('google');
+    if(valid2){authCheckTime=now;refreshPremium();return true}
+    session=null;localStorage.removeItem('traai-session');return false;
    }
-   if(!r.ok){if(r.status===401||r.status===403){session=null;localStorage.removeItem('traai-session');return false}return null}
-   let u=await r.json();let valid=!googleOnly||u.app_metadata?.provider==='google'||u.app_metadata?.providers?.includes('google');
-   if(!valid){session=null;localStorage.removeItem('traai-session');return false}
-   refreshPremium();return true;
+   session=null;localStorage.removeItem('traai-session');return false;
   }catch{return null}
  })();
  try{return await authCheck}finally{authCheck=null}
 }
 $('#googleCancel').onclick=()=>$('#googlePrompt').hidden=true;
 $('#googleStart').onclick=async()=>{try{sessionStorage.setItem('traai-google-draft',JSON.stringify({text:$('#input').value,attachment}));let u=new URL(base+'/auth/v1/authorize');u.searchParams.set('provider','google');u.searchParams.set('prompt','select_account');if(navigator.userAgent.includes('TraAiAndroidOAuth')){let bytes=crypto.getRandomValues(new Uint8Array(48));let verifier=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');let digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));let challenge=btoa(String.fromCharCode(...digest)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');localStorage.setItem('traai-pkce',verifier);u.searchParams.set('redirect_to','com.traai.app://auth');u.searchParams.set('code_challenge',challenge);u.searchParams.set('code_challenge_method','s256')}else u.searchParams.set('redirect_to',location.origin+'/');location.href=u.href}catch{$('#authMessage').textContent='មិនអាចចាប់ផ្ដើម Google បានទេ។ សូមព្យាយាមម្ដងទៀត។'}};
-if(session?.access_token)$('#overlay').style.display='none';
-$('#authGoogle').disabled=true;$('#authMessage').textContent='កំពុងផ្ទៀងផ្ទាត់ការចូល...';
+const hasExistingSession=!!session?.access_token;
+if(hasExistingSession)$('#overlay').style.display='none';
+$('#authGoogle').disabled=true;
+if(!hasExistingSession)$('#authMessage').textContent='កំពុងផ្ទៀងផ្ទាត់ការចូល...';
 const authReady=(async()=>{
  let h=new URLSearchParams(location.hash.slice(1));let callback=false;
  try{
@@ -68,7 +80,7 @@ const authReady=(async()=>{
   }else if(h.get('error')){history.replaceState(null,'',location.pathname+location.search);throw Error('provider_error')}
  }catch{if(!session?.access_token)$('#authMessage').textContent='មិនអាចបញ្ចប់ការចូល Google បានទេ។ សូមព្យាយាមម្ដងទៀត។'}
  try{let d=JSON.parse(sessionStorage.getItem('traai-google-draft')||'null');if(d){$('#input').value=d.text||'';attachment=d.attachment||null;updateAttachment();sessionStorage.removeItem('traai-google-draft')}}catch{}
- let valid=await googleUser();$('#authGoogle').disabled=false;if($('#authMessage').textContent==='កំពុងផ្ទៀងផ្ទាត់ការចូល...')$('#authMessage').textContent='';
+ let valid=await googleUser();$('#authGoogle').disabled=false;$('#authMessage').textContent='';
  if(valid===true||(valid===null&&session?.access_token)){$('#overlay').style.display='none';if(valid===true&&!profile)editProfile()}
  else {$('#overlay').style.display='flex';if(valid===null)$('#authMessage').textContent='មិនអាចផ្ទៀងផ្ទាត់ការចូលបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត។'}
  return valid;
