@@ -150,7 +150,8 @@ module.exports = async function(req,res) {
   const keys=[process.env.GEMINI_API_KEY_1,process.env.GEMINI_API_KEY_2,process.env.GEMINI_API_KEY_3].filter(Boolean);
   if(!keys.length && process.env.GEMINI_API_KEY) keys.push(process.env.GEMINI_API_KEY);
   if(!keys.length) return res.status(503).json({error:'AI is not configured yet. Add the API key on the server.'});
-  const apiKey=keys[require('crypto').randomInt(keys.length)];
+  // Rotate key index for load balancing
+  if(!module.exports._keyIdx) module.exports._keyIdx=0;
   const messages=req.body?.messages;
   if(!Array.isArray(messages)||messages.length<1||messages.length>50||messages.some(m=>!['user','assistant'].includes(m.role)||typeof m.content!=='string'||m.content.length>12000)) return res.status(400).json({error:'Invalid messages.'});
   const allowed=['image/jpeg','image/png','image/webp','application/pdf','text/plain','text/markdown','text/csv'];
@@ -196,23 +197,33 @@ module.exports = async function(req,res) {
   const body=JSON.stringify({systemInstruction:{parts:[{text:sysText}]},contents});
   // Try cached model first, then fallback list
   const tryModels=module.exports._cachedModel?[module.exports._cachedModel,...MODELS.filter(m=>m!==module.exports._cachedModel)]:MODELS;
-  let lastErr='';
-  // Try streaming first, fall back to non-streaming
+  let lastErr='',lastStatus=0;
+  // Try streaming first, fall back to non-streaming; rotate keys on 429
   let usedStreaming=false;
   for(const model of tryModels){
-   r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body});
-   if(r.ok){module.exports._cachedModel=model;usedStreaming=true;break;}
-   lastErr=await r.text();console.error('Stream model',model,'failed:',r.status,lastErr.slice(0,200));
+   for(let ki=0;ki<keys.length;ki++){
+    const k=keys[(module.exports._keyIdx+ki)%keys.length];
+    r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':k},body});
+    if(r.ok){module.exports._cachedModel=model;module.exports._keyIdx=(module.exports._keyIdx+ki)%keys.length;usedStreaming=true;break;}
+    lastStatus=r.status;lastErr=await r.text();console.error('Stream',model,'key'+(ki+1),':',r.status);
+    if(r.status!==429&&r.status!==503) break; // Not rate-limit/overload, try next model
+   }
+   if(usedStreaming) break;
   }
-  // If streaming failed, try non-streaming
+  // If streaming failed, try non-streaming with key rotation
   if(!usedStreaming){
    for(const model of tryModels){
-    r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body});
-    if(r.ok){module.exports._cachedModel=model;break;}
-    lastErr=await r.text();console.error('Non-stream model',model,'failed:',r.status,lastErr.slice(0,200));
+    for(let ki=0;ki<keys.length;ki++){
+     const k=keys[(module.exports._keyIdx+ki)%keys.length];
+     r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':k},body});
+     if(r.ok){module.exports._cachedModel=model;module.exports._keyIdx=(module.exports._keyIdx+ki)%keys.length;break;}
+     lastStatus=r.status;lastErr=await r.text();console.error('NonStream',model,'key'+(ki+1),':',r.status);
+     if(r.status!==429&&r.status!==503) break;
+    }
+    if(r.ok) break;
    }
   }
-  if(!r.ok){return res.status(502).json({error:'AI error ('+r.status+')',detail:lastErr.slice(0,500)});}
+  if(!r.ok){return res.status(502).json({error:'AI error ('+lastStatus+'): '+lastErr.slice(0,150)});}
   if(usedStreaming){
    res.setHeader('Content-Type','text/event-stream; charset=utf-8'); res.setHeader('Cache-Control','no-cache, no-transform');
    const reader=r.body.getReader(),decoder=new TextDecoder();let pending='',wordBuffer='';function sendLine(line){if(!line.startsWith('data:'))return;try{const data=JSON.parse(line.slice(5));for(const candidate of data.candidates||[])for(const part of candidate.content?.parts||[])if(typeof part.text==='string'){wordBuffer+=stripThai(part.text);const split=wordBuffer.match(/^([\s\S]*\s)(\S*)$/);part.text=split?hideAppUrl(split[1]):'';if(split)wordBuffer=split[2]}res.write('data: '+JSON.stringify(data)+'\n\n')}catch(e){console.error('SSE parse error:',e.message)}}while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});const lines=pending.split('\n');pending=lines.pop();for(const line of lines)sendLine(line.trimEnd());if(done){if(pending)sendLine(pending);break}}if(wordBuffer)res.write('data: '+JSON.stringify({candidates:[{content:{parts:[{text:hideAppUrl(wordBuffer)}]}}]})+'\n\n');res.end();
