@@ -38,6 +38,10 @@
       "use": "@vercel/node"
     },
     {
+      "src": "api/debug-models.js",
+      "use": "@vercel/node"
+    },
+    {
       "src": "public/**",
       "use": "@vercel/static"
     }
@@ -78,6 +82,10 @@
     {
       "src": "/api/search-simple",
       "dest": "/api/search-simple.js"
+    },
+    {
+      "src": "/api/debug-models",
+      "dest": "/api/debug-models.js"
     },
     {
       "src": "/",
