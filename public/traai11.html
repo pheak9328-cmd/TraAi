@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1100, initial-scale=1.0">
+<title>TraAi 1.1 — Advanced AI Assistant</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%234a4ed6'/%3E%3Ctext x='32' y='48' text-anchor='middle' font-size='36' fill='white' font-weight='bold'%3E1.1%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --primary:#4a4ed6;
+  --primary-dark:#3a3ec6;
+  --bg:#0a0a0a;
+  --surface:#1a1a1a;
+  --border:#2a2a2a;
+  --text:#ececec;
+  --text-light:#888;
+  --accent:#9296ff;
+}
+body{
+  font-family:'Inter','Noto Sans Khmer',-apple-system,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  height:100vh;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+
+/* Header */
+.header{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:16px 24px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{
+  width:40px;
+  height:40px;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--accent) 100%);
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+  font-size:14px;
+  color:#fff;
+}
+.logo-text h1{font-size:18px;font-weight:700;color:#fff}
+.logo-text p{font-size:11px;color:var(--text-light);margin-top:2px}
+.header-actions{display:flex;gap:12px}
+.btn{
+  padding:8px 16px;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:600;
+  border:none;
+  cursor:pointer;
+  transition:all .2s;
+  text-decoration:none;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--primary)}
+
+/* Chat container */
+.chat-container{
+  flex:1;
+  overflow-y:auto;
+  padding:24px;
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+}
+.message{
+  max-width:800px;
+  width:100%;
+  margin:0 auto;
+  display:flex;
+  gap:16px;
+}
+.message-avatar{
+  width:36px;
+  height:36px;
+  border-radius:8px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:18px;
+  flex-shrink:0;
+}
+.message-user .message-avatar{background:#2a2a2a}
+.message-ai .message-avatar{
+  background:linear-gradient(135deg,var(--primary) 0%,var(--accent) 100%);
+}
+.message-content{
+  flex:1;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px;
+  font-size:14px;
+  line-height:1.7;
+}
+.message-ai .message-content{
+  border-color:var(--primary);
+  background:rgba(74,78,214,0.05);
+}
+.message-content p{margin-bottom:12px}
+.message-content p:last-child{margin-bottom:0}
+.message-content code{
+  background:#2a2a2a;
+  padding:2px 6px;
+  border-radius:4px;
+  font-family:'Courier New',monospace;
+  font-size:13px;
+}
+.message-content pre{
+  background:#0a0a0a;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px;
+  overflow-x:auto;
+  margin:12px 0;
+}
+.message-content pre code{
+  background:none;
+  padding:0;
+  font-size:12px;
+  line-height:1.6;
+}
+
+/* Welcome screen */
+.welcome{
+  max-width:800px;
+  margin:0 auto;
+  text-align:center;
+  padding:60px 24px;
+}
+.welcome-icon{
+  width:80px;
+  height:80px;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--accent) 100%);
+  border-radius:20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:40px;
+  margin:0 auto 24px;
+}
+.welcome h2{font-size:32px;font-weight:700;margin-bottom:12px}
+.welcome p{font-size:16px;color:var(--text-light);margin-bottom:32px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:40px}
+.feature{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:20px;
+  text-align:left;
+}
+.feature-icon{font-size:24px;margin-bottom:12px}
+.feature h3{font-size:15px;font-weight:600;margin-bottom:8px}
+.feature p{font-size:13px;color:var(--text-light);line-height:1.6}
+
+/* Input area */
+.input-area{
+  background:var(--surface);
+  border-top:1px solid var(--border);
+  padding:20px 24px;
+}
+.input-container{
+  max-width:800px;
+  margin:0 auto;
+  position:relative;
+}
+.input-wrapper{
+  background:#0a0a0a;
+  border:1px solid var(--border);
+  border-radius:12px;
+  display:flex;
+  align-items:flex-end;
+  padding:12px;
+  transition:border-color .2s;
+}
+.input-wrapper:focus-within{border-color:var(--primary)}
+#messageInput{
+  flex:1;
+  background:none;
+  border:none;
+  outline:none;
+  color:var(--text);
+  font-size:14px;
+  font-family:inherit;
+  resize:none;
+  min-height:24px;
+  max-height:200px;
+  line-height:1.5;
+}
+.send-btn{
+  width:36px;
+  height:36px;
+  background:var(--primary);
+  border:none;
+  border-radius:8px;
+  color:#fff;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:all .2s;
+  flex-shrink:0;
+}
+.send-btn:hover{background:var(--primary-dark)}
+.send-btn:disabled{opacity:0.5;cursor:not-allowed}
+.input-hint{
+  text-align:center;
+  font-size:11px;
+  color:var(--text-light);
+  margin-top:8px;
+}
+
+/* Loading */
+.typing-indicator{
+  display:flex;
+  gap:4px;
+  padding:8px 0;
+}
+.typing-dot{
+  width:8px;
+  height:8px;
+  background:var(--text-light);
+  border-radius:50%;
+  animation:typing 1.4s infinite;
+}
+.typing-dot:nth-child(2){animation-delay:0.2s}
+.typing-dot:nth-child(3){animation-delay:0.4s}
+@keyframes typing{
+  0%,60%,100%{transform:translateY(0);opacity:0.4}
+  30%{transform:translateY(-8px);opacity:1}
+}
+
+/* Responsive */
+@media(max-width:768px){
+  .features{grid-template-columns:1fr}
+  .header{padding:12px 16px}
+  .chat-container{padding:16px}
+  .input-area{padding:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">1.1</div>
+    <div class="logo-text">
+      <h1>TraAi 1.1</h1>
+      <p>Advanced AI Assistant by Bytech Global</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-secondary" onclick="clearChat()">🗑️ Clear</button>
+    <a href="/" class="btn btn-secondary">← Back</a>
+  </div>
+</header>
+
+<!-- Chat container -->
+<div class="chat-container" id="chatContainer">
+  <div class="welcome" id="welcomeScreen">
+    <div class="welcome-icon">🤖</div>
+    <h2>Welcome to TraAi 1.1</h2>
+    <p>Advanced AI assistant with enhanced capabilities</p>
+    
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon">🧠</div>
+        <h3>Enhanced Reasoning</h3>
+        <p>Advanced problem-solving and logical thinking capabilities</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">💻</div>
+        <h3>Code Generation</h3>
+        <p>Superior code writing with best practices and modern patterns</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🌍</div>
+        <h3>Multilingual</h3>
+        <p>Native support for Khmer, English, and 50+ languages</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Input area -->
+<div class="input-area">
+  <div class="input-container">
+    <div class="input-wrapper">
+      <textarea 
+        id="messageInput" 
+        placeholder="សួរ TraAi 1.1 អ្វីក៏បាន..."
+        rows="1"
+        onkeydown="handleKeyDown(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="input-hint">
+      TraAi 1.1 អាចធ្វើខុស។ សូមពិនិត្យព័ត៌មានសំខាន់។
+    </div>
+  </div>
+</div>
+
+<script>
+let messages=[];
+let isStreaming=false;
+
+function autoResize(textarea){
+  textarea.style.height='auto';
+  textarea.style.height=Math.min(textarea.scrollHeight,200)+'px';
+}
+
+function handleKeyDown(e){
+  if(e.key==='Enter'&&!e.shiftKey){
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function clearChat(){
+  messages=[];
+  document.getElementById('chatContainer').innerHTML=`
+    <div class="welcome" id="welcomeScreen">
+      <div class="welcome-icon">🤖</div>
+      <h2>Welcome to TraAi 1.1</h2>
+      <p>Advanced AI assistant with enhanced capabilities</p>
+      <div class="features">
+        <div class="feature">
+          <div class="feature-icon">🧠</div>
+          <h3>Enhanced Reasoning</h3>
+          <p>Advanced problem-solving and logical thinking capabilities</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">💻</div>
+          <h3>Code Generation</h3>
+          <p>Superior code writing with best practices and modern patterns</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">🌍</div>
+          <h3>Multilingual</h3>
+          <p>Native support for Khmer, English, and 50+ languages</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function addMessage(role,content){
+  const welcome=document.getElementById('welcomeScreen');
+  if(welcome) welcome.remove();
+  
+  const container=document.getElementById('chatContainer');
+  const msgDiv=document.createElement('div');
+  msgDiv.className=`message message-${role}`;
+  msgDiv.innerHTML=`
+    <div class="message-avatar">${role==='user'?'👤':'🤖'}</div>
+    <div class="message-content">${formatContent(content)}</div>
+  `;
+  container.appendChild(msgDiv);
+  container.scrollTop=container.scrollHeight;
+  return msgDiv;
+}
+
+function formatContent(text){
+  // Format code blocks
+  text=text.replace(/```(\w+)?\n([\s\S]*?)```/g,(m,lang,code)=>{
+    return `<pre><code class="language-${lang||''}">${escapeHtml(code.trim())}</code></pre>`;
+  });
+  
+  // Format inline code
+  text=text.replace(/`([^`]+)`/g,'<code>$1</code>');
+  
+  // Format paragraphs
+  text=text.split('\n\n').map(p=>`<p>${p.replace(/\n/g,'<br>')}</p>`).join('');
+  
+  return text;
+}
+
+function escapeHtml(text){
+  const div=document.createElement('div');
+  div.textContent=text;
+  return div.innerHTML;
+}
+
+async function sendMessage(){
+  const input=document.getElementById('messageInput');
+  const text=input.value.trim();
+  
+  if(!text||isStreaming) return;
+  
+  isStreaming=true;
+  document.getElementById('sendBtn').disabled=true;
+  
+  // Add user message
+  addMessage('user',text);
+  messages.push({role:'user',content:text});
+  
+  input.value='';
+  autoResize(input);
+  
+  // Add AI message placeholder
+  const aiMsg=addMessage('ai','<div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>');
+  const contentDiv=aiMsg.querySelector('.message-content');
+  
+  try{
+    const response=await fetch('/api/v2/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({messages,stream:true})
+    });
+    
+    if(!response.ok) throw new Error('API error');
+    
+    const reader=response.body.getReader();
+    const decoder=new TextDecoder();
+    let fullContent='';
+    
+    contentDiv.innerHTML='';
+    
+    while(true){
+      const {done,value}=await reader.read();
+      if(done) break;
+      
+      const chunk=decoder.decode(value);
+      const lines=chunk.split('\n');
+      
+      for(const line of lines){
+        if(line.startsWith('data: ')){
+          const data=line.slice(6);
+          if(data==='[DONE]') continue;
+          
+          try{
+            const json=JSON.parse(data);
+            if(json.content){
+              fullContent+=json.content;
+              contentDiv.innerHTML=formatContent(fullContent);
+              document.getElementById('chatContainer').scrollTop=
+                document.getElementById('chatContainer').scrollHeight;
+            }
+          }catch(e){}
+        }
+      }
+    }
+    
+    messages.push({role:'assistant',content:fullContent});
+    
+  }catch(err){
+    contentDiv.innerHTML='<p style="color:#ff6b6b">មានកំហុស។ សូមព្យាយាមម្តងទៀត។</p>';
+  }
+  
+  isStreaming=false;
+  document.getElementById('sendBtn').disabled=false;
+  input.focus();
+}
+
+// Focus input on load
+window.addEventListener('load',()=>{
+  document.getElementById('messageInput').focus();
+});
+</script>
+
+</body>
+</html>

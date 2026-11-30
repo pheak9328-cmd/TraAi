@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "bakong-khqr": "^1.0.20",
-    "e2b": "^2.55.0",
     "qrcode": "^1.5.4"
   },
   "overrides": {

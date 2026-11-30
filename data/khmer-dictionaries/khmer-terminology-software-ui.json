@@ -1,0 +1,527 @@
+[
+  {
+    "id": "sw-ui-login",
+    "term": "login",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ចូល",
+    "alternativeKhmer": ["ចូលគណនី", "ចូលប្រើ"],
+    "domain": "software",
+    "context": "UI button and action",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Click here to login.",
+        "khmer": "ចុចទីនេះដើម្បីចូល។",
+        "notes": "Short, clear action prompt"
+      }
+    ],
+    "usageNotes": "For UI buttons, keep it short as 'ចូល'. For page titles, 'ចូលគណនី' or 'ចូលប្រើប្រាស់' is also natural. Avoid phonetic transliteration 'ឡកអ៊ីន'.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-logout",
+    "term": "logout",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ចាកចេញ",
+    "alternativeKhmer": ["ចាកចេញពីគណនី"],
+    "domain": "software",
+    "context": "UI button and action",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Are you sure you want to logout?",
+        "khmer": "តើអ្នកប្រាកដថាចង់ចាកចេញមែនទេ?",
+        "notes": "Confirmation dialog"
+      }
+    ],
+    "usageNotes": "Standard software UI term across mobile and web applications.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-signup",
+    "term": "sign up",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ចុះឈ្មោះ",
+    "alternativeKhmer": ["បង្កើតគណនី"],
+    "domain": "software",
+    "context": "UI action and registration flow",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Sign up for a free account.",
+        "khmer": "ចុះឈ្មោះបង្កើតគណនីឥតគិតថ្លៃ។",
+        "notes": "Registration banner"
+      }
+    ],
+    "usageNotes": "'ចុះឈ្មោះ' is universal. When referring to account creation explicitly, 'បង្កើតគណនី' is also widely used.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-submit",
+    "term": "submit",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ដាក់ស្នើ",
+    "alternativeKhmer": ["បញ្ជូន"],
+    "domain": "software",
+    "context": "Form submission button",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Submit your application before the deadline.",
+        "khmer": "ដាក់ស្នើពាក្យសុំរបស់អ្នកមុនកាលបរិច្ឆេទកំណត់។",
+        "notes": "Form instruction"
+      }
+    ],
+    "usageNotes": "Use 'ដាក់ស្នើ' for applications, proposals, or forms. For messaging/chat, use 'ផ្ញើ' (send).",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-cancel",
+    "term": "cancel",
+    "sourceLanguage": "en",
+    "preferredKhmer": "បោះបង់",
+    "alternativeKhmer": ["មិនយល់ព្រម"],
+    "domain": "software",
+    "context": "Modal dialog secondary action",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Cancel changes",
+        "khmer": "បោះបង់ការផ្លាស់ប្តូរ",
+        "notes": "Action button"
+      }
+    ],
+    "usageNotes": "Standard term for aborting or cancelling actions across software interfaces.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-confirm",
+    "term": "confirm",
+    "sourceLanguage": "en",
+    "preferredKhmer": "បញ្ជាក់",
+    "alternativeKhmer": ["យល់ព្រម"],
+    "domain": "software",
+    "context": "Modal dialog primary action",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Please confirm your password.",
+        "khmer": "សូមបញ្ជាក់ពាក្យសម្ងាត់របស់អ្នក។",
+        "notes": "Security form"
+      }
+    ],
+    "usageNotes": "Use 'បញ្ជាក់' for verifying information. Do not transliterate phonetically.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-delete",
+    "term": "delete",
+    "sourceLanguage": "en",
+    "preferredKhmer": "លុប",
+    "alternativeKhmer": ["លុបចេញ"],
+    "domain": "software",
+    "context": "Destructive UI action",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Delete this file permanently?",
+        "khmer": "លុបឯកសារនេះជាអចិន្ត្រៃយ៍?",
+        "notes": "Confirmation message"
+      }
+    ],
+    "usageNotes": "'លុប' is the standard concise verb for delete across all Cambodian software.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-edit",
+    "term": "edit",
+    "sourceLanguage": "en",
+    "preferredKhmer": "កែសម្រួល",
+    "alternativeKhmer": ["កែប្រែ"],
+    "domain": "software",
+    "context": "Content modification action",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Edit profile details",
+        "khmer": "កែសម្រួលព័ត៌មានកម្រងរូបភាព",
+        "notes": "User settings"
+      }
+    ],
+    "usageNotes": "'កែសម្រួល' is preferred for editing text, profile, or items.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-save",
+    "term": "save",
+    "sourceLanguage": "en",
+    "preferredKhmer": "រក្សាទុក",
+    "alternativeKhmer": [],
+    "domain": "software",
+    "context": "File and form persistence button",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Save changes",
+        "khmer": "រក្សាទុកការផ្លាស់ប្តូរ",
+        "notes": "Action button"
+      }
+    ],
+    "usageNotes": "'រក្សាទុក' is universal for digital saving. In banking/financial contexts, saving money is 'សន្សំ' (see finance domain).",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-upload",
+    "term": "upload",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ផ្ទុកឡើង",
+    "alternativeKhmer": ["បង្ហោះ"],
+    "domain": "software",
+    "context": "File transfer to server",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Upload your profile picture.",
+        "khmer": "ផ្ទុកឡើងរូបថតកម្រងព័ត៌មានរបស់អ្នក។",
+        "notes": "File picker helper text"
+      }
+    ],
+    "usageNotes": "Use 'ផ្ទុកឡើង' for file uploads. For posting content on social media, 'បង្ហោះ' is also common.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-download",
+    "term": "download",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ទាញយក",
+    "alternativeKhmer": [],
+    "domain": "software",
+    "context": "File transfer from server",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Download the latest report.",
+        "khmer": "ទាញយករបាយការណ៍ចុងក្រោយ។",
+        "notes": "Download link"
+      }
+    ],
+    "usageNotes": "'ទាញយក' is the accepted standard nationwide.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-search",
+    "term": "search",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ស្វែងរក",
+    "alternativeKhmer": [],
+    "domain": "software",
+    "context": "Search bar and query action",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Search articles or topics...",
+        "khmer": "ស្វែងរកអត្ថបទ ឬប្រធានបទ...",
+        "notes": "Search input placeholder"
+      }
+    ],
+    "usageNotes": "Standard term for search across all software.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-filter",
+    "term": "filter",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ត្រង",
+    "alternativeKhmer": ["តម្រង"],
+    "domain": "software",
+    "context": "Data filtering controls",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Filter by category and price.",
+        "khmer": "ត្រងតាមប្រភេទ និងតម្លៃ។",
+        "notes": "E-commerce filter control"
+      }
+    ],
+    "usageNotes": "As a verb use 'ត្រង'. As a noun (the filter itself) use 'តម្រង'.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-sort",
+    "term": "sort",
+    "sourceLanguage": "en",
+    "preferredKhmer": "តម្រៀប",
+    "alternativeKhmer": [],
+    "domain": "software",
+    "context": "Ordering data in tables or lists",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Sort by newest first.",
+        "khmer": "តម្រៀបតាមថ្មីបំផុតមុន។",
+        "notes": "List sorting dropdown"
+      }
+    ],
+    "usageNotes": "Standard term for ordering items.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-refresh",
+    "term": "refresh",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ផ្ទុកឡើងវិញ",
+    "alternativeKhmer": ["ធ្វើឱ្យស្រស់"],
+    "domain": "software",
+    "context": "Reloading view or feed",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Pull down to refresh.",
+        "khmer": "អូសចុះក្រោមដើម្បីផ្ទុកឡើងវិញ។",
+        "notes": "Mobile gesture hint"
+      }
+    ],
+    "usageNotes": "'ផ្ទុកឡើងវិញ' is technically precise and preferred for reloading data. 'ធ្វើឱ្យស្រស់' is an awkward literal translation that should be avoided in modern UI.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-settings",
+    "term": "settings",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ការកំណត់",
+    "alternativeKhmer": [],
+    "domain": "software",
+    "context": "Application configuration menu",
+    "partOfSpeech": "noun",
+    "examples": [
+      {
+        "source": "Open account settings.",
+        "khmer": "បើកការកំណត់គណនី។",
+        "notes": "Menu option"
+      }
+    ],
+    "usageNotes": "Standard software terminology nationwide.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-notifications",
+    "term": "notifications",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ការជូនដំណឹង",
+    "alternativeKhmer": ["សេចក្តីជូនដំណឹង"],
+    "domain": "software",
+    "context": "Alerts and messages badge",
+    "partOfSpeech": "noun",
+    "examples": [
+      {
+        "source": "You have 3 new notifications.",
+        "khmer": "អ្នកមានការជូនដំណឹងថ្មីចំនួន ៣។",
+        "notes": "Status badge"
+      }
+    ],
+    "usageNotes": "'ការជូនដំណឹង' is universally understood in digital applications.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-dashboard",
+    "term": "dashboard",
+    "sourceLanguage": "en",
+    "preferredKhmer": "ផ្ទាំងគ្រប់គ្រង",
+    "alternativeKhmer": [],
+    "domain": "software",
+    "context": "Main management interface overview",
+    "partOfSpeech": "noun",
+    "examples": [
+      {
+        "source": "Navigate to the admin dashboard.",
+        "khmer": "ចូលទៅកាន់ផ្ទាំងគ្រប់គ្រងអ្នកគ្រប់គ្រង។",
+        "notes": "Navigation instruction"
+      }
+    ],
+    "usageNotes": "Standard term for dashboard in administration software.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-profile",
+    "term": "profile",
+    "sourceLanguage": "en",
+    "preferredKhmer": "កម្រងព័ត៌មាន",
+    "alternativeKhmer": ["គណនីផ្ទាល់ខ្លួន"],
+    "domain": "software",
+    "context": "User personal details view",
+    "partOfSpeech": "noun",
+    "examples": [
+      {
+        "source": "Update your profile information.",
+        "khmer": "ធ្វើបច្ចុប្បន្នភាពព័ត៌មានកម្រងព័ត៌មានរបស់អ្នក។",
+        "notes": "User onboarding"
+      }
+    ],
+    "usageNotes": "'កម្រងព័ត៌មាន' is the standard term established by NCKL and used across mainstream apps.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-enable",
+    "term": "enable",
+    "sourceLanguage": "en",
+    "preferredKhmer": "បើកដំណើរការ",
+    "alternativeKhmer": ["បើក"],
+    "domain": "software",
+    "context": "Toggle switch state",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Enable push notifications",
+        "khmer": "បើកដំណើរការការជូនដំណឹង",
+        "notes": "Toggle switch description"
+      }
+    ],
+    "usageNotes": "Use 'បើកដំណើរការ' for features and services. For simple buttons or physical switches, 'បើក' is acceptable.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  },
+  {
+    "id": "sw-ui-disable",
+    "term": "disable",
+    "sourceLanguage": "en",
+    "preferredKhmer": "បិទដំណើរការ",
+    "alternativeKhmer": ["បិទ"],
+    "domain": "software",
+    "context": "Toggle switch state",
+    "partOfSpeech": "verb",
+    "examples": [
+      {
+        "source": "Disable auto-renewal",
+        "khmer": "បិទដំណើរការការបន្តដោយស្វ័យប្រវត្តិ",
+        "notes": "Subscription settings"
+      }
+    ],
+    "usageNotes": "Use 'បិទដំណើរការ' for turning off software capabilities.",
+    "status": "draft",
+    "provenance": {
+      "sourceType": "community",
+      "reference": "Seed data; source not yet documented",
+      "reviewedBy": [],
+      "lastUpdated": "2026-09-28"
+    }
+  }
+]

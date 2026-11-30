@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1100, initial-scale=1.0">
+<title>Bytech Global — Digital Solutions for Tomorrow</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230a0a0a'/%3E%3Ctext x='32' y='48' text-anchor='middle' font-size='48' fill='%234a4ed6'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --primary:#4a4ed6;
+  --primary-dark:#3a3ec6;
+  --secondary:#9296ff;
+  --bg:#ffffff;
+  --text:#1a1a1a;
+  --text-light:#6b7280;
+  --border:#e5e7eb;
+  --card-bg:#f9fafb;
+  --accent:#06b6d4;
+}
+body{
+  font-family:'Inter','Noto Sans Khmer',-apple-system,BlinkMacSystemFont,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.6;
+  font-size:14px;
+  overflow-x:hidden;
+}
+.container{max-width:1200px;margin:0 auto;padding:0 40px}
+
+/* Header */
+.header{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  background:rgba(255,255,255,0.95);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+  z-index:100;
+  padding:16px 0;
+}
+.nav{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:20px;font-weight:700;color:var(--primary);text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo-icon{width:32px;height:32px;background:var(--primary);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.nav-links{display:flex;gap:32px;align-items:center}
+.nav-links a{color:var(--text-light);text-decoration:none;font-size:13px;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--primary)}
+.nav-cta{background:var(--primary);color:#fff!important;padding:8px 20px;border-radius:8px}
+.nav-cta:hover{background:var(--primary-dark)}
+
+/* Hero */
+.hero{
+  padding:140px 0 100px;
+  text-align:center;
+  background:linear-gradient(180deg,#f8fafc 0%,#ffffff 100%);
+}
+.hero-badge{
+  display:inline-block;
+  padding:6px 16px;
+  background:#eef2ff;
+  color:var(--primary);
+  border-radius:20px;
+  font-size:12px;
+  font-weight:600;
+  margin-bottom:24px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+.hero h1{
+  font-size:56px;
+  font-weight:700;
+  line-height:1.2;
+  margin-bottom:20px;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--secondary) 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.hero p{
+  font-size:18px;
+  color:var(--text-light);
+  max-width:700px;
+  margin:0 auto 40px;
+  line-height:1.7;
+}
+.hero-buttons{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.btn{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:14px 32px;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:600;
+  text-decoration:none;
+  transition:all .2s;
+  border:none;
+  cursor:pointer;
+}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:0 4px 14px rgba(74,78,214,0.3)}
+.btn-primary:hover{background:var(--primary-dark);transform:translateY(-2px);box-shadow:0 6px 20px rgba(74,78,214,0.4)}
+.btn-secondary{background:#fff;color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--primary);color:var(--primary)}
+
+/* Stats */
+.stats{
+  padding:60px 0;
+  background:#fff;
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+}
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:40px;
+  text-align:center;
+}
+.stat-number{font-size:42px;font-weight:700;color:var(--primary);margin-bottom:8px}
+.stat-label{font-size:13px;color:var(--text-light);text-transform:uppercase;letter-spacing:1px}
+
+/* About */
+.about{padding:100px 0;background:var(--card-bg)}
+.section-badge{
+  display:inline-block;
+  padding:4px 12px;
+  background:#eef2ff;
+  color:var(--primary);
+  border-radius:16px;
+  font-size:11px;
+  font-weight:600;
+  margin-bottom:12px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+.about h2{font-size:36px;font-weight:700;margin-bottom:16px}
+.about-content{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;margin-top:40px}
+.about-text p{font-size:15px;color:var(--text-light);margin-bottom:20px;line-height:1.8}
+.about-image{
+  background:linear-gradient(135deg,var(--primary) 0%,var(--secondary) 100%);
+  border-radius:16px;
+  padding:60px;
+  text-align:center;
+  color:#fff;
+}
+.about-image-text{font-size:80px;font-weight:700;opacity:0.3}
+
+/* Services */
+.services{padding:100px 0}
+.services-header{text-align:center;margin-bottom:60px}
+.services-header h2{font-size:36px;font-weight:700;margin-bottom:16px}
+.services-header p{font-size:16px;color:var(--text-light);max-width:600px;margin:0 auto}
+.services-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.service-card{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:32px;
+  transition:all .3s;
+}
+.service-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,0.08);border-color:var(--primary)}
+.service-icon{
+  width:56px;
+  height:56px;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--secondary) 100%);
+  border-radius:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:24px;
+  margin-bottom:20px;
+}
+.service-card h3{font-size:20px;font-weight:600;margin-bottom:12px}
+.service-card p{font-size:14px;color:var(--text-light);line-height:1.7}
+
+/* Features */
+.features{padding:100px 0;background:var(--card-bg)}
+.features-header{text-align:center;margin-bottom:60px}
+.features-header h2{font-size:36px;font-weight:700;margin-bottom:16px}
+.features-header p{font-size:16px;color:var(--text-light);max-width:600px;margin:0 auto}
+.features-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
+.feature{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:28px;
+  display:flex;
+  gap:20px;
+}
+.feature-icon{
+  width:48px;
+  height:48px;
+  background:#eef2ff;
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:20px;
+  flex-shrink:0;
+}
+.feature-content h4{font-size:16px;font-weight:600;margin-bottom:8px}
+.feature-content p{font-size:13px;color:var(--text-light);line-height:1.7}
+
+/* CTA */
+.cta{
+  padding:100px 0;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--secondary) 100%);
+  text-align:center;
+  color:#fff;
+}
+.cta h2{font-size:40px;font-weight:700;margin-bottom:16px}
+.cta p{font-size:18px;opacity:0.9;margin-bottom:40px;max-width:600px;margin-left:auto;margin-right:auto}
+.cta .btn-primary{background:#fff;color:var(--primary)}
+.cta .btn-primary:hover{background:#f0f0f0}
+
+/* Footer */
+.footer{
+  padding:60px 0 30px;
+  background:#0a0a0a;
+  color:#ececec;
+}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:40px}
+.footer-brand h3{font-size:20px;font-weight:700;margin-bottom:12px;color:#fff}
+.footer-brand p{font-size:13px;color:#888;line-height:1.7}
+.footer-col h4{font-size:13px;font-weight:600;margin-bottom:16px;text-transform:uppercase;letter-spacing:1px;color:#fff}
+.footer-col a{display:block;color:#888;text-decoration:none;font-size:13px;margin-bottom:10px;transition:color .2s}
+.footer-col a:hover{color:#fff}
+.footer-bottom{
+  padding-top:30px;
+  border-top:1px solid #2a2a2a;
+  text-align:center;
+  font-size:12px;
+  color:#666;
+}
+
+/* Responsive */
+@media(max-width:768px){
+  .container{padding:0 20px}
+  .hero h1{font-size:36px}
+  .hero p{font-size:15px}
+  .stats-grid{grid-template-columns:repeat(2,1fr);gap:30px}
+  .about-content{grid-template-columns:1fr;gap:40px}
+  .services-grid{grid-template-columns:1fr;gap:24px}
+  .features-grid{grid-template-columns:1fr;gap:20px}
+  .footer-grid{grid-template-columns:1fr;gap:30px}
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <nav class="nav container">
+    <a href="#" class="logo">
+      <div class="logo-icon">B</div>
+      Bytech Global
+    </a>
+    <div class="nav-links">
+      <a href="#products">Products</a>
+      <a href="#about">About</a>
+      <a href="#services">Services</a>
+      <a href="#features">Features</a>
+      <a href="#contact" class="nav-cta">Contact Us</a>
+    </div>
+  </nav>
+</header>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge">Innovation • Technology • Excellence</div>
+    <h1>Building Digital Solutions<br>for Tomorrow</h1>
+    <p>Bytech Global empowers businesses with cutting-edge technology solutions. From AI-powered applications to enterprise software, we transform ideas into reality.</p>
+    <div class="hero-buttons">
+      <a href="#contact" class="btn btn-primary">Get Started →</a>
+      <a href="#services" class="btn btn-secondary">Our Services</a>
+    </div>
+  </div>
+</section>
+
+<!-- Stats -->
+<section class="stats">
+  <div class="container">
+    <div class="stats-grid">
+      <div>
+        <div class="stat-number">500+</div>
+        <div class="stat-label">Projects Delivered</div>
+      </div>
+      <div>
+        <div class="stat-number">50+</div>
+        <div class="stat-label">Team Members</div>
+      </div>
+      <div>
+        <div class="stat-number">25+</div>
+        <div class="stat-label">Countries Served</div>
+      </div>
+      <div>
+        <div class="stat-number">99%</div>
+        <div class="stat-label">Client Satisfaction</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Products -->
+<section id="products" class="services" style="background:var(--card-bg)">
+  <div class="container">
+    <div class="services-header">
+      <div class="section-badge">Our Products</div>
+      <h2>Products We've Built</h2>
+      <p>Innovative solutions that empower users and businesses worldwide</p>
+    </div>
+    <div class="services-grid">
+      <div class="service-card">
+        <div class="service-icon">🤖</div>
+        <h3>TraAi</h3>
+        <p>Advanced AI chatbot powered by cutting-edge language models. Intelligent conversations, creative assistance, and multilingual support including Khmer language.</p>
+        <a href="/" style="display:inline-block;margin-top:12px;color:var(--primary);font-size:13px;font-weight:600;text-decoration:none">Try TraAi →</a>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">📱</div>
+        <h3>TraAi Connect</h3>
+        <p>Mobile application for seamless AI interaction on the go. Available on Android with offline capabilities and instant access to TraAi's powerful features.</p>
+        <a href="https://traai-download.vercel.app" style="display:inline-block;margin-top:12px;color:var(--primary);font-size:13px;font-weight:600;text-decoration:none">Download →</a>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🔌</div>
+        <h3>TraAi API</h3>
+        <p>Developer-friendly API platform for integrating TraAi's intelligence into your applications. Simple authentication, streaming responses, and comprehensive documentation.</p>
+        <a href="/api.html" style="display:inline-block;margin-top:12px;color:var(--primary);font-size:13px;font-weight:600;text-decoration:none">Explore API →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- About -->
+<section id="about" class="about">
+  <div class="container">
+    <div class="section-badge">About Us</div>
+    <h2>Who We Are</h2>
+    <div class="about-content">
+      <div class="about-text">
+        <p>Bytech Global is a leading technology company dedicated to delivering innovative digital solutions. Founded with a vision to bridge the gap between technology and business success, we help organizations of all sizes achieve their digital transformation goals.</p>
+        <p>Our team of experienced developers, designers, and strategists work together to create powerful, scalable, and user-friendly solutions that drive real business results. We combine technical expertise with deep industry knowledge to deliver exceptional value to our clients.</p>
+        <p>From startups to enterprise organizations, we've helped hundreds of companies leverage technology to streamline operations, enhance customer experiences, and accelerate growth.</p>
+      </div>
+      <div class="about-image">
+        <div class="about-image-text">B</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Services -->
+<section id="services" class="services">
+  <div class="container">
+    <div class="services-header">
+      <div class="section-badge">What We Do</div>
+      <h2>Our Services</h2>
+      <p>Comprehensive technology solutions tailored to your business needs</p>
+    </div>
+    <div class="services-grid">
+      <div class="service-card">
+        <div class="service-icon">🤖</div>
+        <h3>AI & Machine Learning</h3>
+        <p>Harness the power of artificial intelligence to automate processes, gain insights, and create intelligent applications that learn and adapt.</p>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">💻</div>
+        <h3>Web Development</h3>
+        <p>Custom web applications built with modern frameworks and best practices. Fast, secure, and scalable solutions for your business.</p>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">📱</div>
+        <h3>Mobile Apps</h3>
+        <p>Native and cross-platform mobile applications that deliver exceptional user experiences on iOS and Android devices.</p>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">☁️</div>
+        <h3>Cloud Solutions</h3>
+        <p>Scalable cloud infrastructure and migration services. We help you leverage AWS, Azure, and Google Cloud for optimal performance.</p>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🔒</div>
+        <h3>Cybersecurity</h3>
+        <p>Protect your digital assets with comprehensive security solutions. Vulnerability assessments, penetration testing, and security consulting.</p>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">📊</div>
+        <h3>Data Analytics</h3>
+        <p>Transform data into actionable insights. Business intelligence, data visualization, and advanced analytics to drive informed decisions.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" class="features">
+  <div class="container">
+    <div class="features-header">
+      <div class="section-badge">Why Choose Us</div>
+      <h2>Our Advantages</h2>
+      <p>What makes Bytech Global the right choice for your technology needs</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-content">
+          <h4>Fast Delivery</h4>
+          <p>Agile development methodology ensures quick iterations and on-time project delivery without compromising quality.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🎯</div>
+        <div class="feature-content">
+          <h4>Expert Team</h4>
+          <p>Experienced professionals with deep technical expertise and industry-specific knowledge across various sectors.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🔧</div>
+        <div class="feature-content">
+          <h4>Custom Solutions</h4>
+          <p>Tailored solutions designed specifically for your business challenges and goals, not one-size-fits-all approaches.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🤝</div>
+        <div class="feature-content">
+          <h4>Dedicated Support</h4>
+          <p>24/7 technical support and ongoing maintenance to ensure your solutions run smoothly after deployment.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">📈</div>
+        <div class="feature-content">
+          <h4>Scalable Architecture</h4>
+          <p>Future-proof solutions built with scalability in mind, ready to grow with your business needs.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">💡</div>
+        <div class="feature-content">
+          <h4>Innovation Focus</h4>
+          <p>We stay ahead of technology trends to bring you cutting-edge solutions that give you a competitive edge.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="contact" class="cta">
+  <div class="container">
+    <h2>Ready to Transform Your Business?</h2>
+    <p>Let's discuss how Bytech Global can help you achieve your technology goals. Get in touch with our team today.</p>
+    <a href="mailto:contact@bytechglobal.com" class="btn btn-primary">Contact Us Now →</a>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <h3>Bytech Global</h3>
+        <p>Building digital solutions for tomorrow. We empower businesses with innovative technology to drive growth and success.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="#products">Products</a>
+        <a href="#about">About Us</a>
+        <a href="#services">Services</a>
+        <a href="#features">Features</a>
+        <a href="#contact">Contact</a>
+      </div>
+      <div class="footer-col">
+        <h4>Products</h4>
+        <a href="/">TraAi</a>
+        <a href="https://traai-download.vercel.app">TraAi Connect</a>
+        <a href="/api.html">TraAi API</a>
+        <a href="/support">Support</a>
+      </div>
+      <div class="footer-col">
+        <h4>Services</h4>
+        <a href="#">AI & ML</a>
+        <a href="#">Web Development</a>
+        <a href="#">Mobile Apps</a>
+        <a href="#">Cloud Solutions</a>
+      </div>
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <a href="mailto:contact@bytechglobal.com">contact@bytechglobal.com</a>
+        <a href="#">LinkedIn</a>
+        <a href="#">Twitter</a>
+        <a href="#">GitHub</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      © 2024 Bytech Global. All rights reserved.
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
