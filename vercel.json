@@ -14,6 +14,14 @@
       "use": "@vercel/node"
     },
     {
+      "src": "api/api-keys.js",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "api/v1/chat.js",
+      "use": "@vercel/node"
+    },
+    {
       "src": "public/**",
       "use": "@vercel/static"
     }
@@ -30,6 +38,14 @@
     {
       "src": "/api/chat",
       "dest": "/api/chat.js"
+    },
+    {
+      "src": "/api/api-keys",
+      "dest": "/api/api-keys.js"
+    },
+    {
+      "src": "/api/v1/chat",
+      "dest": "/api/v1/chat.js"
     },
     {
       "src": "/",
