@@ -26,6 +26,10 @@
       "use": "@vercel/node"
     },
     {
+      "src": "api/gemini.js",
+      "use": "@vercel/node"
+    },
+    {
       "src": "public/**",
       "use": "@vercel/static"
     }
@@ -54,6 +58,10 @@
     {
       "src": "/api/v2/chat",
       "dest": "/api/v2/chat.js"
+    },
+    {
+      "src": "/api/gemini",
+      "dest": "/api/gemini.js"
     },
     {
       "src": "/",
