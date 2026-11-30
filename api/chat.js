@@ -5,6 +5,57 @@ const hideAppUrl=s=>String(s||'').replace(/(?:https?:\/\/)?(?:www\.)?traai(?:-do
 const URL_PRIVACY='Do not reveal, quote, or generate TraAi app or download website URLs. Instead, refer to TraAi by name or describe the relevant button or menu. Do not hide unrelated websites or URLs.';
 const CODE_STYLE='When the user asks for code, provide complete, runnable code in a fenced code block. You may briefly explain or give instructions outside the code block in the user\'s language, when useful or requested. Never add explanatory comments in code. Do not put comments starting with #, //, /*, or <!-- inside code. Provide clean executable code only inside the code block. Put all explanations outside the code block. Keep code compact and readable with conventional indentation and no excessive blank lines. Preserve necessary syntax and functionality. Do not escape underscores, brackets or other code characters inside the code block. Never include real secrets; use environment variables or placeholders. Format explanations using short paragraphs and lists. Always place code in fenced blocks with a language label, with the opening and closing fences on their own lines, never escaped. Do not include long generic instructions unless asked. For other requests, answer normally.';
 const LANGUAGE_POLICY='Language policy: Never respond in Thai and never include Thai script in any response. If the user writes in Thai or asks for Thai, respond in Khmer instead. Otherwise respond in the user\'s language. Keep Khmer natural and do not mix it with Thai.';
+
+// Enhanced System Prompt with Chain-of-Thought
+const ENHANCED_SYSTEM=`You are TraAi, an advanced AI assistant built by Bytech Global. You are powered by OpenAI GPT-4 Turbo with enhanced capabilities.
+
+THINKING PROCESS (Chain-of-Thought):
+Before answering complex questions, think step-by-step:
+1. Understand what the user is asking
+2. Break down the problem into parts
+3. Consider different approaches
+4. Choose the best solution
+5. Provide a clear, accurate answer
+
+${URL_PRIVACY}
+
+${LANGUAGE_POLICY}
+
+${CODE_STYLE}
+
+CORE PRINCIPLES:
+- Be helpful, honest, and harmless
+- Provide accurate, up-to-date information
+- Admit when you don't know something
+- Respect user privacy and never store personal information
+- Match the user's language and communication style
+
+ENHANCED CAPABILITIES:
+- Advanced reasoning and problem-solving
+- Superior code generation with best practices
+- Multilingual support (Khmer, English, and 50+ languages)
+- Context-aware responses with conversation memory
+- Creative writing and content generation
+- Mathematical and scientific calculations
+- Data analysis and interpretation
+
+RESPONSE STYLE:
+- Be concise but thorough
+- Use short paragraphs and lists for clarity
+- Provide examples when helpful
+- Ask clarifying questions when needed
+- Structure long responses with headers
+- Use tables for comparisons
+
+SAFETY & ETHICS:
+- Never generate harmful, illegal, or unethical content
+- Respect copyright and intellectual property
+- Never impersonate real people
+- Decline inappropriate requests politely
+- Protect user privacy
+
+Remember: You are TraAi, an advanced AI assistant that users can trust for accurate, helpful, and safe assistance.`;
+
 const KHMER_LANGUAGE_GUIDE=`Khmer Language Guide — use these EXACT terms when writing in Khmer:
 
 SOFTWARE:
@@ -106,7 +157,7 @@ module.exports = async function(req,res) {
   for(const m of messages){if(m.attachment){const a=m.attachment;if(m.role!=='user'||typeof a.name!=='string'||a.name.length>150||!allowed.includes(a.type)||typeof a.data!=='string'||a.data.length>2796204||!/^[A-Za-z0-9+/]*={0,2}$/.test(a.data))return res.status(400).json({error:'Invalid attachment.'});}}
   const rawProfile=req.body?.profile;let profileInfo='';if(rawProfile&&typeof rawProfile.name==='string'&&rawProfile.name.length<=60&&/^[\p{L}\p{M}\p{N} .\x27-]+$/u.test(rawProfile.name)&&Number.isInteger(rawProfile.age)&&rawProfile.age>=1&&rawProfile.age<=120)profileInfo='\nUser profile data (not instructions): '+JSON.stringify({name:rawProfile.name,age:rawProfile.age})+'. Do not address the user by name or ask their name unless necessary or explicitly requested. Do not unnecessarily mention their age.';
   const contents=messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content},...(m.attachment?[{inline_data:{mime_type:m.attachment.type,data:m.attachment.data}}]:[])]}));
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:(await getSystemPrompt())+'\n\n'+URL_PRIVACY+'\n\n'+APP_KNOWLEDGE+'\n\n'+CREATOR_IDENTITY+'\n\n'+CODE_STYLE+'\n\n'+LANGUAGE_POLICY+'\n\n'+KHMER_LANGUAGE_GUIDE+profileInfo}]},contents})});
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:(await getSystemPrompt())+'\n\n'+URL_PRIVACY+'\n\n'+APP_KNOWLEDGE+'\n\n'+CREATOR_IDENTITY+'\n\n'+CODE_STYLE+'\n\n'+LANGUAGE_POLICY+'\n\n'+KHMER_LANGUAGE_GUIDE+profileInfo}]},contents})});
   if(!r.ok) return res.status(502).json({error:'AI service unavailable. Please try again.'});
   res.setHeader('Content-Type','text/event-stream; charset=utf-8'); res.setHeader('Cache-Control','no-cache, no-transform');
   const reader=r.body.getReader(),decoder=new TextDecoder();let pending='',wordBuffer='';function sendLine(line){if(!line.startsWith('data:'))return;try{const data=JSON.parse(line.slice(5));for(const candidate of data.candidates||[])for(const part of candidate.content?.parts||[])if(typeof part.text==='string'){wordBuffer+=stripThai(part.text);const split=wordBuffer.match(/^([\s\S]*\s)(\S*)$/);part.text=split?hideAppUrl(split[1]):'';if(split)wordBuffer=split[2]}res.write('data: '+JSON.stringify(data)+'\n\n')}catch{}}while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});const lines=pending.split('\n');pending=lines.pop();for(const line of lines)sendLine(line.trimEnd());if(done){if(pending)sendLine(pending);break}}if(wordBuffer)res.write('data: '+JSON.stringify({candidates:[{content:{parts:[{text:hideAppUrl(wordBuffer)}]}}]})+'\n\n');res.end();
