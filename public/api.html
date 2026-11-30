@@ -62,7 +62,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans Khmer',s
 .step-note{color:#d97706;font-size:13px;margin-top:12px;padding:12px;background:#fef3c7;border-radius:8px;border:1px solid #fde68a}
 
 /* Code blocks */
-.code-block{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:20px;overflow-x:auto;font-family:'Courier New',monospace;font-size:13px;line-height:1.7;position:relative;color:#1e293b}
+.code-block{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:20px;overflow-x:auto;overflow-wrap:break-word;word-wrap:break-word;word-break:break-all;font-family:'Courier New',monospace;font-size:13px;line-height:1.7;position:relative;color:#1e293b;max-width:100%;box-sizing:border-box}
 .code-block .copy-btn{position:absolute;top:12px;right:12px;background:#e2e8f0;border:none;padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;color:#64748b}
 .code-block .copy-btn:hover{background:#cbd5e1;color:#334155}
 .code-block .kw{color:#7c3aed}
@@ -72,9 +72,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans Khmer',s
 .code-block .num{color:#ea580c}
 
 /* Endpoint */
-.endpoint{background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:20px;margin-bottom:24px}
+.endpoint{background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:20px;margin-bottom:24px;overflow-wrap:break-word;word-wrap:break-word;word-break:break-all;max-width:100%;box-sizing:border-box}
 .endpoint-method{display:inline-block;padding:4px 12px;background:#dcfce7;color:#16a34a;border-radius:6px;font-size:12px;font-weight:700;font-family:monospace;margin-right:12px}
-.endpoint-url{font-family:monospace;font-size:14px;color:#374151}
+.endpoint-url{font-family:monospace;font-size:14px;color:#374151;overflow-wrap:break-word;word-wrap:break-word;word-break:break-all}
 
 /* New key display */
 .new-key-display{background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:20px;margin-top:24px;display:none}
