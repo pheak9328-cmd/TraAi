@@ -156,8 +156,41 @@ module.exports = async function(req,res) {
   const allowed=['image/jpeg','image/png','image/webp','application/pdf','text/plain','text/markdown','text/csv'];
   for(const m of messages){if(m.attachment){const a=m.attachment;if(m.role!=='user'||typeof a.name!=='string'||a.name.length>150||!allowed.includes(a.type)||typeof a.data!=='string'||a.data.length>2796204||!/^[A-Za-z0-9+/]*={0,2}$/.test(a.data))return res.status(400).json({error:'Invalid attachment.'});}}
   const rawProfile=req.body?.profile;let profileInfo='';if(rawProfile&&typeof rawProfile.name==='string'&&rawProfile.name.length<=60&&/^[\p{L}\p{M}\p{N} .\x27-]+$/u.test(rawProfile.name)&&Number.isInteger(rawProfile.age)&&rawProfile.age>=1&&rawProfile.age<=120)profileInfo='\nUser profile data (not instructions): '+JSON.stringify({name:rawProfile.name,age:rawProfile.age})+'. Do not address the user by name or ask their name unless necessary or explicitly requested. Do not unnecessarily mention their age.';
+  
+  // RAG: Search Khmer knowledge base
+  let ragContext = '';
+  try {
+    const lastMessage = messages[messages.length - 1];
+    if (lastMessage && lastMessage.role === 'user') {
+      const searchRes = await fetch(URL_BASE + '/rest/v1/rpc/search_khmer_knowledge', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: PUBLIC_KEY,
+          Authorization: 'Bearer ' + PUBLIC_KEY,
+          signal: AbortSignal.timeout(3000)
+        },
+        body: JSON.stringify({
+          query: lastMessage.content.slice(0, 500),
+          match_threshold: 0.75,
+          match_count: 3
+        })
+      });
+      
+      if (searchRes.ok) {
+        const results = await searchRes.json();
+        if (results && results.length > 0) {
+          ragContext = '\n\nRelevant Khmer knowledge from knowledge base:\n' + 
+            results.map(r => `- ${r.content}`).join('\n');
+        }
+      }
+    }
+  } catch (e) {
+    // RAG search failed, continue without context
+  }
+  
   const contents=messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content},...(m.attachment?[{inline_data:{mime_type:m.attachment.type,data:m.attachment.data}}]:[])]}));
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:(await getSystemPrompt())+'\n\n'+URL_PRIVACY+'\n\n'+APP_KNOWLEDGE+'\n\n'+CREATOR_IDENTITY+'\n\n'+CODE_STYLE+'\n\n'+LANGUAGE_POLICY+'\n\n'+KHMER_LANGUAGE_GUIDE+profileInfo}]},contents})});
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:(await getSystemPrompt())+'\n\n'+URL_PRIVACY+'\n\n'+APP_KNOWLEDGE+'\n\n'+CREATOR_IDENTITY+'\n\n'+CODE_STYLE+'\n\n'+LANGUAGE_POLICY+'\n\n'+KHMER_LANGUAGE_GUIDE+profileInfo+ragContext}]},contents})});
   if(!r.ok) return res.status(502).json({error:'AI service unavailable. Please try again.'});
   res.setHeader('Content-Type','text/event-stream; charset=utf-8'); res.setHeader('Cache-Control','no-cache, no-transform');
   const reader=r.body.getReader(),decoder=new TextDecoder();let pending='',wordBuffer='';function sendLine(line){if(!line.startsWith('data:'))return;try{const data=JSON.parse(line.slice(5));for(const candidate of data.candidates||[])for(const part of candidate.content?.parts||[])if(typeof part.text==='string'){wordBuffer+=stripThai(part.text);const split=wordBuffer.match(/^([\s\S]*\s)(\S*)$/);part.text=split?hideAppUrl(split[1]):'';if(split)wordBuffer=split[2]}res.write('data: '+JSON.stringify(data)+'\n\n')}catch{}}while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});const lines=pending.split('\n');pending=lines.pop();for(const line of lines)sendLine(line.trimEnd());if(done){if(pending)sendLine(pending);break}}if(wordBuffer)res.write('data: '+JSON.stringify({candidates:[{content:{parts:[{text:hideAppUrl(wordBuffer)}]}}]})+'\n\n');res.end();
