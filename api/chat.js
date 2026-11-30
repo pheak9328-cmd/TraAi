@@ -197,13 +197,33 @@ module.exports = async function(req,res) {
   // Try cached model first, then fallback list
   const tryModels=module.exports._cachedModel?[module.exports._cachedModel,...MODELS.filter(m=>m!==module.exports._cachedModel)]:MODELS;
   let lastErr='';
+  // Try streaming first, fall back to non-streaming
+  let usedStreaming=false;
   for(const model of tryModels){
    r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body});
-   if(r.ok){module.exports._cachedModel=model;break;}
-   lastErr=await r.text();console.error('Model',model,'failed:',r.status,lastErr.slice(0,200));
+   if(r.ok){module.exports._cachedModel=model;usedStreaming=true;break;}
+   lastErr=await r.text();console.error('Stream model',model,'failed:',r.status,lastErr.slice(0,200));
+  }
+  // If streaming failed, try non-streaming
+  if(!usedStreaming){
+   for(const model of tryModels){
+    r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body});
+    if(r.ok){module.exports._cachedModel=model;break;}
+    lastErr=await r.text();console.error('Non-stream model',model,'failed:',r.status,lastErr.slice(0,200));
+   }
   }
   if(!r.ok){return res.status(502).json({error:'AI error ('+r.status+')',detail:lastErr.slice(0,500)});}
-  res.setHeader('Content-Type','text/event-stream; charset=utf-8'); res.setHeader('Cache-Control','no-cache, no-transform');
-  const reader=r.body.getReader(),decoder=new TextDecoder();let pending='',wordBuffer='';function sendLine(line){if(!line.startsWith('data:'))return;try{const data=JSON.parse(line.slice(5));for(const candidate of data.candidates||[])for(const part of candidate.content?.parts||[])if(typeof part.text==='string'){wordBuffer+=stripThai(part.text);const split=wordBuffer.match(/^([\s\S]*\s)(\S*)$/);part.text=split?hideAppUrl(split[1]):'';if(split)wordBuffer=split[2]}res.write('data: '+JSON.stringify(data)+'\n\n')}catch{}}while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});const lines=pending.split('\n');pending=lines.pop();for(const line of lines)sendLine(line.trimEnd());if(done){if(pending)sendLine(pending);break}}if(wordBuffer)res.write('data: '+JSON.stringify({candidates:[{content:{parts:[{text:hideAppUrl(wordBuffer)}]}}]})+'\n\n');res.end();
+  if(usedStreaming){
+   res.setHeader('Content-Type','text/event-stream; charset=utf-8'); res.setHeader('Cache-Control','no-cache, no-transform');
+   const reader=r.body.getReader(),decoder=new TextDecoder();let pending='',wordBuffer='';function sendLine(line){if(!line.startsWith('data:'))return;try{const data=JSON.parse(line.slice(5));for(const candidate of data.candidates||[])for(const part of candidate.content?.parts||[])if(typeof part.text==='string'){wordBuffer+=stripThai(part.text);const split=wordBuffer.match(/^([\s\S]*\s)(\S*)$/);part.text=split?hideAppUrl(split[1]):'';if(split)wordBuffer=split[2]}res.write('data: '+JSON.stringify(data)+'\n\n')}catch(e){console.error('SSE parse error:',e.message)}}while(true){const {done,value}=await reader.read();pending+=decoder.decode(value||new Uint8Array(),{stream:!done});const lines=pending.split('\n');pending=lines.pop();for(const line of lines)sendLine(line.trimEnd());if(done){if(pending)sendLine(pending);break}}if(wordBuffer)res.write('data: '+JSON.stringify({candidates:[{content:{parts:[{text:hideAppUrl(wordBuffer)}]}}]})+'\n\n');res.end();
+  } else {
+   // Non-streaming: send response as SSE
+   const data=await r.json();
+   const text=data?.candidates?.[0]?.content?.parts?.[0]?.text||'';
+   const cleaned=hideAppUrl(stripThai(text));
+   res.setHeader('Content-Type','text/event-stream; charset=utf-8');
+   res.write('data: '+JSON.stringify({candidates:[{content:{parts:[{text:cleaned}]}}]})+'\n\n');
+   res.end();
+  }
  } catch(e){if(!res.headersSent) res.status(500).json({error:'Something went wrong. Please try again.'}); else res.end();}
 };
