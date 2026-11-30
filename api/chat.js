@@ -190,7 +190,7 @@ module.exports = async function(req,res) {
   }
   
   const contents=messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content},...(m.attachment?[{inline_data:{mime_type:m.attachment.type,data:m.attachment.data}}]:[])]}));
-  const MODELS=['gemini-2.5-flash','gemini-2.5-pro','gemini-2.0-flash','gemini-2.0-flash-exp','gemini-1.5-flash','gemini-1.5-pro','gemini-1.0-pro'];
+  const MODELS=['gemini-3.8-flash','gemini-3.7-flash','gemini-3.6-flash','gemini-3.5-flash','gemini-3.1-pro-preview','gemini-flash-latest','gemini-pro-latest'];
   let r=null;
   const sysText=(await getSystemPrompt())+'\n\n'+URL_PRIVACY+'\n\n'+APP_KNOWLEDGE+'\n\n'+CREATOR_IDENTITY+'\n\n'+CODE_STYLE+'\n\n'+LANGUAGE_POLICY+'\n\n'+KHMER_LANGUAGE_GUIDE+profileInfo+ragContext;
   const body=JSON.stringify({systemInstruction:{parts:[{text:sysText}]},contents});
