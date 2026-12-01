@@ -166,6 +166,20 @@ android {
                 keyPassword = signing.getProperty("keyPassword")
             }
         }
+        // Traspotify CI ships debug-signed APKs. A fixed, committed debug key
+        // (ci/debug.keystore) makes every release share one signature so the
+        // in-app updater can install over the previous version — otherwise each
+        // runner generates its own random key and Android refuses the update
+        // (INSTALL_FAILED_UPDATE_INCOMPATIBLE). The keystore is PKCS12; naming
+        // the type explicitly stops AGP's debug path from silently regenerating
+        // a fresh key. See ci/README.md.
+        getByName("debug") {
+            storeFile = rootProject.file("ci/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+            storeType = "PKCS12"
+        }
     }
 
     buildTypes {
