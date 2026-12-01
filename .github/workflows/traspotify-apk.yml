@@ -51,10 +51,15 @@ jobs:
           echo "Building Traspotify v$VN"
       - name: Build installable Traspotify APK
         run: ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2
-      - name: Collect APK
+      - name: Collect APK + Automix models
         run: |
           mkdir -p out
           cp app/build/outputs/apk/prod/debug/*universal*.apk out/Traspotify.apk 2>/dev/null || cp app/build/outputs/apk/prod/debug/*.apk out/Traspotify.apk
+          # Automix weights, attached as model_<file> so the app downloads them
+          # from OUR release (AutomixModels.RELEASE_URL). Names/sizes/SHA-256
+          # match the constants in BeatTracker/VocalTracker.
+          cp ../web/app/public/models/beat_this_final0_q8.onnx out/model_beat_this_final0_q8.onnx
+          cp ../web/app/public/models/vocals_umxhq_int8.onnx out/model_vocals_umxhq_int8.onnx
           ls -la out/
       - uses: actions/upload-artifact@v4
         with:
@@ -73,6 +78,9 @@ jobs:
             * Download `Traspotify.apk` below and install (allow "install unknown apps").
             * Uninstall any older BitChord/Traspotify first if the signature differs.
             * In-app updates check this release automatically on launch.
-          files: android/out/Traspotify.apk
+            * `model_*.onnx` are the Automix weights the app fetches on first use.
+          files: |
+            android/out/Traspotify.apk
+            android/out/model_*.onnx
           fail_on_unmatched_files: true
           make_latest: true
