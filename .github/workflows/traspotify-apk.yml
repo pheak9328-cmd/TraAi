@@ -43,6 +43,12 @@ jobs:
           free -h
           df -h /
       - run: chmod +x gradlew
+      - name: Read app version
+        id: ver
+        run: |
+          VN=$(grep -oP 'bitchordVersionName"\]\s*=\s*"\K[^"]+' build.gradle.kts)
+          echo "name=$VN" >> "$GITHUB_OUTPUT"
+          echo "Building Traspotify v$VN"
       - name: Build installable Traspotify APK
         run: ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2
       - name: Collect APK
@@ -54,9 +60,19 @@ jobs:
         with:
           name: Traspotify-APK
           path: android/out/Traspotify.apk
+      # Version-tagged release: the in-app updater (AppUpdateChecker) reads
+      # repos/pheak9328-cmd/TraAi/releases/latest and compares this tag against
+      # the installed versionName, so the tag MUST be v<major.minor.patch>.
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: traspotify-apk
-          name: Traspotify APK (latest build)
+          tag_name: v${{ steps.ver.outputs.name }}
+          name: Traspotify v${{ steps.ver.outputs.name }}
+          body: |
+            **Traspotify v${{ steps.ver.outputs.name }}** — universal Android APK (debug-signed, Android 8.0+).
+
+            * Download `Traspotify.apk` below and install (allow "install unknown apps").
+            * Uninstall any older BitChord/Traspotify first if the signature differs.
+            * In-app updates check this release automatically on launch.
           files: android/out/Traspotify.apk
           fail_on_unmatched_files: true
+          make_latest: true
