@@ -10,7 +10,7 @@ permissions:
   contents: write
 jobs:
   build-apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: android
@@ -20,12 +20,16 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - uses: android-actions/setup-android@v3
-      - name: Install SDK components
-        run: sdkmanager "platforms;android-37" "cmake;3.22.1"
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare Android SDK (preinstalled on runner)
+        run: |
+          set -x
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          # Best effort: AGP also auto-installs missing packages once licenses are accepted.
+          "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.0.12077973" || true
       - name: Write local.properties
-        run: echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
       - run: chmod +x gradlew
       - name: Build installable Traspotify APK
         run: ./gradlew :app:assembleProdDebug --stacktrace
