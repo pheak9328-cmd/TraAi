@@ -11,28 +11,40 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-24.04
+    timeout-minutes: 100
     defaults:
       run:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
+      - name: Free disk space
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift || true
+          sudo rm -rf "$ANDROID_HOME"/ndk/* || true
+          df -h /
       - uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
+          cache: gradle
       - name: Prepare Android SDK (preinstalled on runner)
         run: |
-          set -x
           SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
           echo "sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          # Best effort: AGP also auto-installs missing packages once licenses are accepted.
           "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.0.12077973" || true
       - name: Write local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+      - name: Tune Gradle for CI memory limits
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true/' gradle.properties
+          printf '\nkotlin.daemon.jvmargs=-Xmx2g\norg.gradle.workers.max=2\n' >> gradle.properties
+          free -h
+          df -h /
       - run: chmod +x gradlew
       - name: Build installable Traspotify APK
-        run: ./gradlew :app:assembleProdDebug --stacktrace
+        run: ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2
       - name: Collect APK
         run: |
           mkdir -p out
