@@ -1,0 +1,37 @@
+name: Traspotify APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-37"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - name: Build installable Traspotify APK
+        run: ./gradlew :app:assembleProdDebug
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/prod/debug/*.apk out/Traspotify.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Traspotify-APK
+          path: android/out/Traspotify.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: traspotify-apk
+          name: Traspotify APK (latest build)
+          files: android/out/Traspotify.apk
+          fail_on_unmatched_files: true
