@@ -136,10 +136,10 @@ kotlin {
     }
 }
 
-// Named after the phone APKs (BitChord-v1.8.apk) but with their own prefix, so
-// the phone's updater — which only takes assets starting "BitChord-" — can never
+// Named after the phone APKs (Traspotify-v1.8.apk) but with their own prefix, so
+// the phone's updater — which only takes assets starting "Traspotify-" — can never
 // pick a watch APK by mistake.
-base.archivesName.set("BitChordWear")
+base.archivesName.set("TraspotifyWear")
 
 dependencies {
     implementation("androidx.wear.compose:compose-material3:1.6.2")
