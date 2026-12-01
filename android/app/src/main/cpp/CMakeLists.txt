@@ -104,9 +104,12 @@ set_property(TARGET bitchord_exclusive APPEND PROPERTY LINK_DEPENDS
 # (LGPL-2.1) is built from its pinned release using the source list and
 # config.h it ships for Android (android/jni/libusb.mk). The transport is
 # adapted from Mornye's Rust driver (LGPL-3.0).
+# Vendored: GitHub's release-asset CDN intermittently rejects CI downloads
+# (HTTP 618), so the pinned v1.0.27 source tarball ships in-tree. It carries
+# the same sources and android/config.h this build compiles from.
 FetchContent_Declare(libusb
-    URL https://github.com/libusb/libusb/releases/download/v1.0.27/libusb-1.0.27.tar.bz2
-    URL_HASH SHA256=ffaa41d741a8a3bee244ac8e54a72ea05bf2879663c098c82fc5757853441575)
+    URL ${CMAKE_CURRENT_SOURCE_DIR}/third_party/libusb-1.0.27.tar.gz
+    URL_HASH SHA256=e8f18a7a36ecbb11fb820bd71540350d8f61bcd9db0d2e8c18a6fb80b214a3de)
 FetchContent_MakeAvailable(libusb)
 add_library(bitchord_libusb STATIC
     ${libusb_SOURCE_DIR}/libusb/core.c
