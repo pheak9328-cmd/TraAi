@@ -1,6 +1,11 @@
 name: Traspotify APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/traspotify-apk.yml'
 permissions:
   contents: write
 jobs:
@@ -16,15 +21,19 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
       - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-37"
+      - name: Install SDK components
+        run: sdkmanager "platforms;android-37" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Write local.properties
+        run: echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
       - run: chmod +x gradlew
       - name: Build installable Traspotify APK
-        run: ./gradlew :app:assembleProdDebug
+        run: ./gradlew :app:assembleProdDebug --stacktrace
       - name: Collect APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/prod/debug/*.apk out/Traspotify.apk
+          cp app/build/outputs/apk/prod/debug/*universal*.apk out/Traspotify.apk 2>/dev/null || cp app/build/outputs/apk/prod/debug/*.apk out/Traspotify.apk
+          ls -la out/
       - uses: actions/upload-artifact@v4
         with:
           name: Traspotify-APK
