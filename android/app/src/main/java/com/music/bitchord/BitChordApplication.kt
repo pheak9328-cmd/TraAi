@@ -266,7 +266,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "BitChord/${BuildConfig.VERSION_NAME} (Android; +https://github.com/kushagrasinghx/BitChord)",
+                            "Traspotify/${BuildConfig.VERSION_NAME} (Android; +https://github.com/pheak9328-cmd/TraAi)",
                         )
                         .build(),
                 )
