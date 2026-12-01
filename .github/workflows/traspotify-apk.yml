@@ -10,7 +10,7 @@ permissions:
   contents: write
 jobs:
   build-apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: android
@@ -20,12 +20,14 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - uses: android-actions/setup-android@v3
-      - name: Install SDK components
-        run: sdkmanager "platforms;android-37" "cmake;3.22.1"
-      - uses: gradle/actions/setup-gradle@v4
+          cache: gradle
+      - name: Prepare Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "cmake;3.22.1" || true
       - name: Write local.properties
-        run: echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
       - run: chmod +x gradlew
       - name: Build installable Traspotify APK
         run: ./gradlew :app:assembleProdDebug --stacktrace
