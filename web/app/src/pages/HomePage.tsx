@@ -12,6 +12,25 @@ const RECENT_LIMIT = 20;
 const RECENT_SOURCE = { title: RECENT_TITLE, type: 'home' as const };
 
 /**
+ * Shelves the home feed no longer draws: "Albums & singles" and "From your
+ * library", in the few languages YouTube serves them. Song mixes and Listen
+ * again stay. Matched on a normalised title so "&"/"and" and case don't matter.
+ */
+const REMOVED_SHELF_TITLES = new Set([
+  'albums and singles',
+  'album and singles',
+  'album và đĩa đơn',
+  'アルバムとシングル',
+  'from your library',
+  'từ thư viện của bạn',
+  'ライブラリから',
+]);
+function isRemovedShelf(title: string): boolean {
+  const normalized = title.trim().toLowerCase().replace(/&/g, 'and').replace(/\s+/g, ' ');
+  return REMOVED_SHELF_TITLES.has(normalized);
+}
+
+/**
  * The account's listening history, newest first, one row per song
  * (YtMusicRepository.recentlyPlayed): the first 20, signed in only. The same
  * query as Library's Recently Played, so either page warms the other.
@@ -67,6 +86,7 @@ export default function HomePage() {
   // YouTube's feed can carry its own, older Recently Played; the history wins, as on the phone.
   const shelves = home.data.pages
     .flatMap((page) => page.data)
+    .filter((shelf) => !isRemovedShelf(shelf.title))
     .filter((shelf) => !(recent.length > 0 && shelf.title.trim().toLowerCase() === RECENT_TITLE.toLowerCase()));
   return (
     <>

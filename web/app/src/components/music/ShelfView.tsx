@@ -13,7 +13,7 @@ import { playList } from './play';
 // page keeps ~20 of these arrows mounted, and blurring under an invisible
 // (opacity-0) pill still costs a full backdrop pass per arrow on every frame.
 const arrow =
-  'absolute top-1/2 z-3 hidden h-13 w-7 -translate-y-1/2 place-items-center rounded-pill bg-thin-material text-secondary opacity-0 transition-[opacity,background-color,color] duration-(--duration-arrow) ease-linear hover:text-primary disabled:pointer-events-none lg:grid lg:enabled:group-hover/shelf:opacity-100 lg:group-hover/shelf:[backdrop-filter:saturate(180%)_blur(60px)]';
+  'absolute top-1/2 z-3 hidden h-13 w-7 -translate-y-1/2 place-items-center rounded-pill bg-thin-material text-secondary opacity-0 transition-[opacity,background-color,color] duration-(--duration-arrow) ease-linear hover:text-primary disabled:pointer-events-none desktop:lg:grid desktop:lg:enabled:group-hover/shelf:opacity-100 desktop:lg:group-hover/shelf:[backdrop-filter:saturate(180%)_blur(60px)]';
 
 function renderItem(shelf: Shelf, item: MusicItem): ReactNode {
   switch (shelf.layout) {
