@@ -1,7 +1,6 @@
 import { ArrowUpRight, ListMusic, Settings } from 'lucide-react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
-import { LogoMark } from '@/components/icons/LogoMark';
 import {
   AlbumsIcon,
   AllPlaylistsIcon,
@@ -31,9 +30,9 @@ interface NavItem {
 }
 
 const PRIMARY: NavItem[] = [
-  { to: '/search', label: 'Search', Icon: SearchIcon },
-  { to: '/home', label: 'Home', Icon: HomeIcon },
-  { to: '/new', label: 'New', Icon: NewIcon },
+  { to: '/search', label: 'ស្វែងរក', Icon: SearchIcon },
+  { to: '/home', label: 'ទំព័រដើម', Icon: HomeIcon },
+  { to: '/new', label: 'ថ្មីៗ', Icon: NewIcon },
 ];
 
 const LIBRARY_ICONS: Record<Exclude<LibrarySection, 'playlists'>, NavItem['Icon']> = {
@@ -151,9 +150,7 @@ export function Sidebar() {
         aria-label="Main"
       >
         <div className="mt-2 ml-2 flex h-18 items-center px-5">
-          <PrefetchLink to="/home" className="inline-flex items-center gap-2 rounded-[6px]" aria-label="Traspotify, Home" onClick={close}>
-            {/* White on dark, as Apple's own wordmark; it follows the label colour so it stays visible in light. */}
-            <LogoMark size={22} className="text-primary" />
+          <PrefetchLink to="/home" className="inline-flex items-center rounded-[6px]" aria-label="Traspotify, Home" onClick={close}>
             <span className="type-[700_19px/24px] tracking-[-0.01em]">Traspotify</span>
           </PrefetchLink>
         </div>
