@@ -1,11 +1,8 @@
 package com.music.bitchord
 
 import android.Manifest
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
@@ -171,10 +168,6 @@ import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.ui.components.AccountProfileSelector
 import com.music.bitchord.ui.components.DacVolumeHud
 import com.music.bitchord.ui.components.DacVolumeKeys
-import com.music.bitchord.ui.components.DesktopSidebar
-import com.music.bitchord.ui.components.DesktopSidebarDivider
-import com.music.bitchord.ui.components.LAYOUT_TOGGLE_ALLOWANCE
-import com.music.bitchord.ui.components.LayoutModeToggle
 import com.music.bitchord.ui.components.LocalPlayingBarsMotion
 import com.music.bitchord.ui.components.handleDacVolumeKey
 import com.music.bitchord.ui.components.VolumeHud
@@ -432,20 +425,6 @@ internal fun inPageOrder(shown: List<String>, page: List<String>): Boolean {
     return shown.all { key -> rest.asSequence().any { it == key } }
 }
 
-/**
- * The activity a Compose [Context] belongs to, unwrapping any theme or context
- * wrappers between it and the host. Null only off an activity — a preview or a
- * remote view — where there is no window orientation to ask for.
- */
-private fun Context.findActivity(): Activity? {
-    var current: Context? = this
-    while (current is ContextWrapper) {
-        if (current is Activity) return current
-        current = current.baseContext
-    }
-    return null
-}
-
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -468,11 +447,7 @@ class MainActivity : AppCompatActivity() {
             LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
                 applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
             }
-            // The desktop frame is always the dark one, the way the web
-            // player's desktop layout is: pure black, whatever the phone's
-            // own theme preference says. The phone frame keeps that choice.
-            val desktopFrame by AppSettings.desktopMode.collectAsStateWithLifecycle()
-            val darkTheme = desktopFrame || when (theme) {
+            val darkTheme = when (theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
@@ -592,35 +567,9 @@ private fun BitChordApp(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val hazeState = remember { HazeState() }
-    // Which frame is up: the phone's, or the desktop's landscape one with the
-    // tabs down the left edge. Remembered across launches; the single button
-    // above the bottom bars swaps it — see [LayoutModeToggle].
-    val desktopMode by AppSettings.desktopMode.collectAsStateWithLifecycle()
-    // The desktop frame turns the window landscape and holds it there; going
-    // back to the phone frame hands orientation to the sensor again, which is
-    // what the manifest has always asked for (no android:screenOrientation).
-    // SENSOR_LANDSCAPE rather than LANDSCAPE so either sideways direction is
-    // allowed, the way holding the phone either way round should be. The
-    // activity declares orientation in configChanges, so the turn remeasures
-    // the window rather than recreating it — the page, the queue and the
-    // player all stay exactly where they were.
-    val hostActivity = remember(context) { context.findActivity() }
-    DisposableEffect(hostActivity, desktopMode) {
-        hostActivity?.requestedOrientation = if (desktopMode) {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
-        onDispose {
-            hostActivity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
-    }
     // Recording the backdrop layer costs a draw pass, so it only runs when a
     // liquid-glass surface (the nav bar or artwork-page back button) can sample it.
-    // The desktop frame has no glass bar to sample it — its navigation is the
-    // sidebar and its mini player is the solid one — so the recording is off
-    // there too, and the bottom chrome takes the stacked-bars path.
-    val glassActive = LocalLiquidGlassEnabled.current && isGlassSupported() && !desktopMode
+    val glassActive = LocalLiquidGlassEnabled.current && isGlassSupported()
     // "Reduce dynamic blur" keeps the glass bar's *shape* — the folding
     // now-playing-and-tabs component is a layout, not an effect, and dropping
     // back to the two stacked bars would be answering a question about material
@@ -2573,9 +2522,7 @@ private fun BitChordApp(
     // See [topBarContentPadding].
     val listPadding = PaddingValues(
         top = topBarContentPadding(),
-        // The bars' own clearance, plus the frame toggle that rides above them
-        // in both frames — see [LayoutModeToggle].
-        bottom = (if (player.song != null) 210.dp else 140.dp) + LAYOUT_TOGGLE_ALLOWANCE,
+        bottom = if (player.song != null) 210.dp else 140.dp,
     )
 
     // What colour the page currently under the bars is. The fades either end
@@ -3045,34 +2992,11 @@ private fun BitChordApp(
         BackHandler(enabled = editingPartyServer) { editingPartyServer = false }
         BackHandler(enabled = editingSignatureApi) { editingSignatureApi = false }
 
-        // One tab handler, whichever bar is drawing it — the bottom bar on a
-        // phone, the desktop frame's sidebar. Hoisted above both so the two
-        // answer a tap identically.
-        // A tab is a fresh start: everything pushed over the old one —
-        // routes and release pages alike — goes with it.
-        val onTabSelected: (Int) -> Unit = { index ->
-            navigator.clear()
-            viewModel.closeMoodGenre()
-            selectedTab = index
-
-            // Every search tab tap resets the field, focuses it, and opens
-            // the keyboard through SearchScreen's focus request.
-            if (index == TAB_SEARCH) {
-                viewModel.onQueryChange("")
-                searchFocusRequested = true
-            }
-        }
-
         // On a tablet the page and the player stand side by side rather than
         // one over the other: everything a phone stacks in a single column —
         // the feed, the frosted bars, the tab row — becomes the left half of
         // a row, and the player is the right. Off a tablet the row has the
         // one child it always had and changes nothing.
-        //
-        // The desktop frame borrows the row for its own split: the navigation
-        // down the left edge, the page and its bottom bars beside it. Off the
-        // desktop frame neither child is composed and the row is the single
-        // column it always was.
         //
         // Everything a page's menu floats over, and so what [pageBackdrop]
         // takes its still of; the menus themselves are drawn outside it. On the
@@ -3082,14 +3006,6 @@ private fun BitChordApp(
                 .fillMaxSize()
                 .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
         ) {
-            if (desktopMode) {
-                DesktopSidebar(
-                    tabs = tabs,
-                    selectedIndex = selectedTab,
-                    onTabSelected = onTabSelected,
-                )
-                DesktopSidebarDivider()
-            }
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
@@ -4419,6 +4335,22 @@ private fun BitChordApp(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
+                // One tab handler, whichever bar is drawing it.
+                // A tab is a fresh start: everything pushed over the old one —
+                // routes and release pages alike — goes with it.
+                val onTabSelected: (Int) -> Unit = { index ->
+                    navigator.clear()
+                    viewModel.closeMoodGenre()
+                    selectedTab = index
+
+                    // Every search tab tap resets the field, focuses it, and opens
+                    // the keyboard through SearchScreen's focus request.
+                    if (index == TAB_SEARCH) {
+                        viewModel.onQueryChange("")
+                        searchFocusRequested = true
+                    }
+                }
+
                 val haptics = rememberHaptics()
                 val scrollScope = rememberCoroutineScope()
                 var scrollJob by remember { mutableStateOf<Job?>(null) }
@@ -4443,15 +4375,6 @@ private fun BitChordApp(
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                 ) {
                     QueueActionNoticeHost(queueNotice)
-                    // The frame toggle, above the bars in both frames — the
-                    // one button that swaps phone and desktop. See
-                    // [LayoutModeToggle].
-                    LayoutModeToggle(
-                        desktopMode = desktopMode,
-                        onToggle = { AppSettings.setDesktopMode(!desktopMode) },
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    )
-                    Spacer(Modifier.height(6.dp))
                     // Liquid glass replaces the two stacked bars with the single
                     // component they are stacked to imitate: the now playing
                     // controls dock into the tab bar rather than riding above it,
@@ -4498,14 +4421,6 @@ private fun BitChordApp(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     QueueActionNoticeHost(queueNotice)
-                    // The frame toggle, above the bars in both frames — the
-                    // one button that swaps phone and desktop. See
-                    // [LayoutModeToggle].
-                    LayoutModeToggle(
-                        desktopMode = desktopMode,
-                        onToggle = { AppSettings.setDesktopMode(!desktopMode) },
-                    )
-                    Spacer(Modifier.height(6.dp))
                     player.song?.let { song ->
                         MiniPlayer(
                             song = song,
@@ -4532,18 +4447,13 @@ private fun BitChordApp(
                         )
                         Spacer(Modifier.height(8.dp))
                     }
-                    // The desktop frame's tabs are down the left edge (see
-                    // [DesktopSidebar]); the bottom of its window is the mini
-                    // player and the frame toggle alone.
-                    if (!desktopMode) {
-                        FloatingBottomBar(
-                            tabs = tabs,
-                            selectedIndex = selectedTab,
-                            hazeState = hazeState,
-                            onTabSelected = onTabSelected,
-                            onActiveTabTap = onActiveTabTap,
-                        )
-                    }
+                    FloatingBottomBar(
+                        tabs = tabs,
+                        selectedIndex = selectedTab,
+                        hazeState = hazeState,
+                        onTabSelected = onTabSelected,
+                        onActiveTabTap = onActiveTabTap,
+                    )
                 }
             }
 

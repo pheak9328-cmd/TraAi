@@ -27,10 +27,6 @@
     <string name="play">Play</string>
     <string name="explore">Explore</string>
     <string name="listen_now">Listen Now</string>
-    <!-- The frame toggle's labels: the frame a tap moves to, kept as the same
-         two words in every locale, the way the web player names them. -->
-    <string name="layout_mode_desktop" translatable="false">Desktop</string>
-    <string name="layout_mode_phone" translatable="false">Phone</string>
     <string name="downloads">Downloads</string>
     <string name="downloaded_songs">Downloaded songs</string>
     <string name="local_music">Local Music</string>
