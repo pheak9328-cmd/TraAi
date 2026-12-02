@@ -114,7 +114,7 @@ function Results({ query }: { query: string }) {
   const results = search.data;
   const shelves = shelvesFor(results);
   if (!results.top.length && !shelves.length) {
-    return <EmptyState title="No Results" detail={`Try a new search for something other than “${query}”.`} />;
+    return <EmptyState title="គ្មានលទ្ធផល" detail={`សាកស្វែងរកពាក្យផ្សេងពី "${query}"។`} />;
   }
   return (
     <>

@@ -46,8 +46,8 @@ export default function LibraryPage() {
       <>
         <PageHeader title={title} />
         <EmptyState
-          title="Sign in to see your library"
-          detail="Traspotify uses the YouTube Music account this browser is signed in to. Sign in on music.youtube.com, then come back."
+          title="ចូលគណនីដើម្បីមើលបណ្ណាល័យ"
+          detail="Traspotify ប្រើគណនី YouTube Music ដែល browser នេះបានចូល។ សូមចូលនៅ music.youtube.com រួចត្រឡប់មកវិញ។"
         />
       </>
     );
@@ -60,7 +60,7 @@ export default function LibraryPage() {
   return (
     <>
       <PageHeader title={title} />
-      {!grid.length && !tracks.length && <EmptyState title="Nothing here yet" />}
+      {!grid.length && !tracks.length && <EmptyState title="មិនទាន់មានអ្វីទេ" />}
       {grid.length > 0 && (
         <ul className={seeAllGrid} data-wide={grid.every((i) => i.wide) || undefined}>
           {grid.map((item, i) => (

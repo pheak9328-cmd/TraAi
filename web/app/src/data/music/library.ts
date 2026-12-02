@@ -6,12 +6,12 @@
  * there anyway.
  */
 export const LIBRARY_SECTIONS = {
-  recent: { title: 'Recently Played', browseId: 'FEmusic_history' },
-  artists: { title: 'Artists', browseId: 'FEmusic_library_corpus_track_artists' },
-  albums: { title: 'Albums', browseId: 'FEmusic_liked_albums' },
-  songs: { title: 'Songs', browseId: 'FEmusic_liked_videos' },
-  'made-for-you': { title: 'Made for You', browseId: 'FEmusic_mixed_for_you' },
-  playlists: { title: 'All Playlists', browseId: 'FEmusic_liked_playlists' },
+  recent: { title: 'បទដែលបានស្តាប់ថ្មី', browseId: 'FEmusic_history' },
+  artists: { title: 'សិល្បករ', browseId: 'FEmusic_library_corpus_track_artists' },
+  albums: { title: 'អាល់ប៊ុម', browseId: 'FEmusic_liked_albums' },
+  songs: { title: 'បទចម្រៀង', browseId: 'FEmusic_liked_videos' },
+  'made-for-you': { title: 'សម្រាប់អ្នក', browseId: 'FEmusic_mixed_for_you' },
+  playlists: { title: 'បញ្ជីចាក់ទាំងអស់', browseId: 'FEmusic_liked_playlists' },
 } as const;
 
 export type LibrarySection = keyof typeof LIBRARY_SECTIONS;
