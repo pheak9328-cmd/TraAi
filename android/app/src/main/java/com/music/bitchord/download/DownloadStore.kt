@@ -57,7 +57,10 @@ object DownloadStore {
     private const val TAG = "BitChord"
 
     /** The subfolder of Music that everything lands in. */
-    const val FOLDER = "BitChord"
+    const val FOLDER = "Traspotify"
+
+    /** The pre-rebrand folder. Downloads saved there before the rename stay readable. */
+    const val LEGACY_FOLDER = "BitChord"
 
     private val relativePath = "${Environment.DIRECTORY_MUSIC}/$FOLDER"
 
@@ -269,7 +272,8 @@ internal fun nextAvailableName(name: String, taken: (String) -> Boolean): String
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             mediaStoreEntry(context, name)
         } else {
-            legacyFile(name).takeIf { it.exists() }?.let(Uri::fromFile)
+            (legacyFile(name).takeIf { it.exists() } ?: oldFolderFile(name).takeIf { it.exists() })
+                ?.let(Uri::fromFile)
         }
 
     @RequiresApi(Build.VERSION_CODES.Q)
@@ -277,9 +281,10 @@ internal fun nextAvailableName(name: String, taken: (String) -> Boolean): String
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             arrayOf(MediaStore.MediaColumns._ID),
-            "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND " +
-                "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
-            arrayOf(name, "%$FOLDER%"),
+            "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND (" +
+                "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? OR " +
+                "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?)",
+            arrayOf(name, "%$FOLDER%", "%$LEGACY_FOLDER%"),
             null,
         )?.use { cursor ->
             if (!cursor.moveToFirst()) return@use null
@@ -443,6 +448,13 @@ internal fun nextAvailableName(name: String, taken: (String) -> Boolean): String
     @Suppress("DEPRECATION")
     private fun legacyFile(name: String) = File(
         File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), FOLDER),
+        name,
+    )
+
+    /** Pre-rename location — read-only fallback so old downloads still resolve. */
+    @Suppress("DEPRECATION")
+    private fun oldFolderFile(name: String) = File(
+        File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), LEGACY_FOLDER),
         name,
     )
 
