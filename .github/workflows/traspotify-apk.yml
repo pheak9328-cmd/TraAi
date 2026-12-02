@@ -97,7 +97,7 @@ jobs:
             **Traspotify v${{ steps.ver.outputs.name }}** — universal Android APK (debug-signed, Android 8.0+).
 
             * Download `Traspotify.apk` below and install (allow "install unknown apps").
-            * Uninstall any older BitChord/Traspotify first if the signature differs.
+            * Uninstall any older Traspotify first if the signature differs.
             * In-app updates check this release automatically on launch.
             * `model_*.onnx` are the Automix weights the app fetches on first use.
           files: |
