@@ -4,6 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { queryClient } from '@/lib/queryClient';
 import { routes } from '@/routes';
+// Sets the remembered phone/desktop frame and the dark theme on <html> before
+// the first paint, so the app never flashes the other layout on the way in.
+import '@/state/ui';
 import '@/styles/global.css';
 
 const router = createBrowserRouter(routes);

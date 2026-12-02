@@ -15,6 +15,16 @@
 /* Tailwind's hover: is (hover: hover)-gated; the design's hovers aren't. */
 @custom-variant hover (&:hover);
 
+/*
+ * The Phone/Desktop switch (state/ui.ts) writes data-layout onto <html>. These
+ * variants let the layout utilities follow the chosen frame rather than the
+ * viewport, so Desktop reads as a desktop app even on a phone, and Phone keeps
+ * the mobile frame on a wide monitor. :is() lifts them above the base utility
+ * they override, so the phone frame wins without !important.
+ */
+@custom-variant phone (&:is([data-layout="phone"] *));
+@custom-variant desktop (&:is([data-layout="desktop"] *));
+
 @theme {
   /* The design is measured in px (web/docs/apple-music-dom.md): p-4 is 16px at any root font size. */
   --spacing: 4px;
@@ -416,4 +426,95 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/*
+ * The Phone/Desktop frame (state/ui.ts + LayoutToggle). Desktop on a narrow
+ * screen becomes a compact desktop window: a slimmer sidebar, tighter gutters
+ * and a single-row transport player, rather than a stretched phone screen.
+ */
+[data-layout='desktop'] #scrollable-page {
+  transition: padding-top 0.2s ease;
+}
+
+@media (max-width: 767px) {
+  [data-layout='desktop'] {
+    --web-navigation-width: 190px;
+    --body-gutter: 12px;
+    --player-pill-height: 48px;
+    --player-bottom-offset: 10px;
+  }
+
+  /* Slim the sidebar's chrome so its labels still fit the narrower rail. */
+  [data-layout='desktop'] [data-app-sidebar] [data-sidebar-pad] {
+    padding-inline: 12px;
+  }
+  [data-layout='desktop'] [data-app-sidebar] [data-sidebar-brand] {
+    display: none;
+  }
+
+  /* The player pill collapses to transport + title; the extras hide. */
+  [data-layout='desktop'] [data-app-player-wrap] {
+    padding-inline: 8px;
+  }
+  [data-layout='desktop'] [data-app-player] {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-inline: 10px;
+  }
+  [data-layout='desktop'] [data-player-actions] {
+    display: none;
+  }
+  [data-layout='desktop'] [data-player-controls] > button {
+    display: none;
+  }
+  [data-layout='desktop'] [data-player-controls] {
+    padding-right: 4px;
+  }
+}
+
+/* The top-center frame switch. A glass segmented control with a sliding thumb. */
+.layout-toggle {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 1000px;
+  background-color: var(--segmentedControlBG);
+  box-shadow: inset 0 0 0 0.5px var(--labelDivider);
+  isolation: isolate;
+}
+.layout-toggle__thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 1000px;
+  background-color: var(--segmentedControlSelectedBG);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  transition: transform 0.22s var(--ease-out-panel, cubic-bezier(0.32, 0.72, 0, 1));
+  z-index: -1;
+}
+.layout-toggle[data-mode='desktop'] .layout-toggle__thumb {
+  transform: translateX(100%);
+}
+.layout-toggle__opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 1000px;
+  font: var(--subhead-emphasized, 600 13px/16px var(--font-family));
+  color: var(--systemSecondary);
+  white-space: nowrap;
+  transition: color 0.18s ease;
+}
+.layout-toggle__opt[aria-pressed='true'] {
+  color: var(--systemPrimary);
+}
+.layout-toggle__opt svg {
+  width: 15px;
+  height: 15px;
 }

@@ -146,22 +146,23 @@ export function Sidebar() {
     <>
       {/* Below 484px the sidebar is a drawer opened from the top bar's menu button. */}
       <nav
-        className="absolute inset-y-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col glass-material max-sm:w-[min(300px,82vw)] max-sm:-translate-x-full max-sm:shadow-glass max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:data-[open=true]:translate-none"
+        className="absolute inset-y-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col glass-material phone:w-[min(300px,82vw)] phone:-translate-x-full phone:shadow-glass phone:transition-transform phone:duration-(--duration-panel) phone:ease-panel phone:data-[open=true]:translate-none"
         data-open={drawerOpen}
+        data-app-sidebar
         aria-label="Main"
       >
-        <div className="mt-2 ml-2 flex h-18 items-center px-5">
+        <div className="mt-2 ml-2 flex h-18 items-center px-5" data-sidebar-pad>
           <PrefetchLink to="/home" className="inline-flex items-center gap-2 rounded-[6px]" aria-label="Traspotify, Home" onClick={close}>
             <LogoMark size={24} />
-            <span className="type-[700_19px/24px] tracking-[-0.01em]">Traspotify</span>
+            <span className="type-[700_19px/24px] tracking-[-0.01em]" data-sidebar-brand>Traspotify</span>
           </PrefetchLink>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto pr-3 pl-5 [scrollbar-width:none]">
+        <div className="min-h-0 flex-1 overflow-y-auto pr-3 pl-5 [scrollbar-width:none]" data-sidebar-pad>
           <NavList items={PRIMARY} onNavigate={close} />
           {signedIn && <LibraryNav onNavigate={close} />}
           {spotifySignedIn && <SpotifyNav onNavigate={close} />}
         </div>
-        <div className="flex flex-col gap-2 pt-3 pr-3 pb-5 pl-5">
+        <div className="flex flex-col gap-2 pt-3 pr-3 pb-5 pl-5" data-sidebar-pad>
           <PrefetchNavLink to="/extension" className={item} onClick={close}>
             {/* Chrome's own toolbar glyph for extensions (Material "extension"). */}
             <span className={icon}>
@@ -186,7 +187,7 @@ export function Sidebar() {
           </div>
         </div>
       </nav>
-      {drawerOpen && <div className="absolute inset-0 z-[calc(var(--z-web-chrome)-1)] hidden bg-scrim max-sm:block" onClick={close} aria-hidden="true" />}
+      {drawerOpen && <div className="absolute inset-0 z-[calc(var(--z-web-chrome)-1)] hidden bg-scrim phone:block" onClick={close} aria-hidden="true" />}
     </>
   );
 }
