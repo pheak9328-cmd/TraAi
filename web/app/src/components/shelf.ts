@@ -8,7 +8,11 @@
 /** What a shelf holds, named after it (Apple's letters in the comments). */
 export type ShelfKind = 'editorial' | 'square' | 'tracks' | 'horizontal' | 'video' | 'circle';
 
-export const shelfSection = 'pt-9';
+// content-visibility skips layout/paint (and the lazy artwork inside) for
+// shelves below the fold — Home mounts ~11 shelves × 18 cards at once.
+// `auto` remembers each shelf's real height after its first render, so the
+// scrollbar stays steady; 360px is the placeholder until then.
+export const shelfSection = 'pt-9 [content-visibility:auto] [contain-intrinsic-size:auto_360px]';
 
 export const shelfHeader = 'mx-(--body-gutter) mb-3.5 flex min-h-[22px] items-center type-title-2-emphasized';
 
