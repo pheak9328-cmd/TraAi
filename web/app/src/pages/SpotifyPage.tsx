@@ -7,7 +7,7 @@ import { useSpotifyPlaylists } from '@/data/spotify/queries';
 import { useExtension } from '@/extension/useExtension';
 import { openSpotifySignIn, useRefreshSpotifyAuth, useSetSpotifyConnected, useSpotifyAuth } from '@/extension/useSpotifyAuth';
 import { PlainSkeleton } from '@/skeletons/PageSkeletons';
-import { seeAllGrid } from './pageStyles';
+import { gridItem, seeAllGrid } from './pageStyles';
 
 /**
  * The signed-in Spotify account's playlists (SpotifyLibraryScreen): this page
@@ -79,7 +79,7 @@ export default function SpotifyPage() {
       {!items.length && <EmptyState title="No playlists yet" />}
       <ul className={seeAllGrid}>
         {items.map((item) => (
-          <li key={item.id}>
+          <li key={item.id} className={gridItem}>
             <SquareLockup item={item} />
           </li>
         ))}

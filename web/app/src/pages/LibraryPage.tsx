@@ -8,7 +8,7 @@ import { isLibrarySection, LIBRARY_SECTIONS } from '@/data/music/library';
 import { useLibrary, useSignedIn, useYouTubeReady } from '@/data/music/queries';
 import { useYtAuth } from '@/extension/useYtAuth';
 import { PlainSkeleton } from '@/skeletons/PageSkeletons';
-import { seeAllGrid, seeAllTracks } from './pageStyles';
+import { gridItem, seeAllGrid, seeAllTracks } from './pageStyles';
 
 /** Asks for the next page when [target] scrolls into view. */
 function useLoadMore(onVisible: (() => void) | null) {
@@ -64,7 +64,7 @@ export default function LibraryPage() {
       {grid.length > 0 && (
         <ul className={seeAllGrid} data-wide={grid.every((i) => i.wide) || undefined}>
           {grid.map((item, i) => (
-            <li key={`${item.id}-${i}`}>
+            <li key={`${item.id}-${i}`} className={gridItem}>
               {item.kind === 'artist' ? (
                 <CircleLockup item={item} />
               ) : item.wide ? (

@@ -9,6 +9,7 @@ import { PrefetchLink } from '@/components/PrefetchLink';
 import { LogoMark } from '@/components/icons/LogoMark';
 import { config } from '@/config';
 import { useExtension } from '@/extension/useExtension';
+import { onIdle } from '@/lib/idle';
 import { isMobileBrowser } from '@/lib/platform';
 import { useUi } from '@/state/ui';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
@@ -30,15 +31,43 @@ const FullScreenPlayer = lazy(() => import('./FullScreenPlayer').then((m) => ({ 
 export function AppShell() {
   useKeyboardShortcuts();
   useDiscordPresence();
+  // The three background services start once the first paint is idle, so
+  // they never compete with the shell's own mount. Each effect still owns
+  // its service's teardown, including a start that never fired.
   // Listen Together: pick a party back up after a reload, and keep the player in step with it.
   useEffect(() => {
-    resumeSession();
-    return startPartySync();
+    let stop: (() => void) | undefined;
+    const cancel = onIdle(() => {
+      resumeSession();
+      stop = startPartySync();
+    });
+    return () => {
+      cancel();
+      stop?.();
+    };
   }, []);
   // Plays into the account's YouTube Music history (Settings › Share Listening Activity).
-  useEffect(() => startHistoryReporting(), []);
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    const cancel = onIdle(() => {
+      stop = startHistoryReporting();
+    });
+    return () => {
+      cancel();
+      stop?.();
+    };
+  }, []);
   // Counts this tab in the "listening now" figure beside the phone and PC apps.
-  useEffect(() => startLivePresence(), []);
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    const cancel = onIdle(() => {
+      stop = startLivePresence();
+    });
+    return () => {
+      cancel();
+      stop?.();
+    };
+  }, []);
   const extension = useExtension();
   const bannerDismissed = useUi((s) => s.installBannerDismissed);
   const dismissBanner = useUi((s) => s.dismissInstallBanner);
@@ -81,7 +110,7 @@ export function AppShell() {
         {/* The page scrolls under the fixed sidebar and the floating player. */}
         <main
           id="scrollable-page"
-          className="absolute inset-0 overflow-x-hidden overflow-y-auto pl-(--web-navigation-width) [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0"
+          className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-y-contain pl-(--web-navigation-width) [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0"
         >
           {/* Clears the floating pill: its height, its offset, and some air. */}
           <div className="min-h-full pb-[calc(var(--player-pill-height)+var(--player-bottom-offset)+40px)]">
