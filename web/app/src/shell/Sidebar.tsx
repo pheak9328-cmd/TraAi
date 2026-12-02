@@ -1,6 +1,7 @@
 import { ArrowUpRight, ListMusic, Settings } from 'lucide-react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
+import { LogoMark } from '@/components/icons/LogoMark';
 import {
   AlbumsIcon,
   AllPlaylistsIcon,
@@ -150,7 +151,8 @@ export function Sidebar() {
         aria-label="Main"
       >
         <div className="mt-2 ml-2 flex h-18 items-center px-5">
-          <PrefetchLink to="/home" className="inline-flex items-center rounded-[6px]" aria-label="Traspotify, Home" onClick={close}>
+          <PrefetchLink to="/home" className="inline-flex items-center gap-2 rounded-[6px]" aria-label="Traspotify, Home" onClick={close}>
+            <LogoMark size={24} />
             <span className="type-[700_19px/24px] tracking-[-0.01em]">Traspotify</span>
           </PrefetchLink>
         </div>

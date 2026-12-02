@@ -1,6 +1,7 @@
-import { Maximize2, Music2 } from 'lucide-react';
+import { Maximize2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { LogoMark } from '@/components/icons/LogoMark';
 import { ExplicitBadge } from '@/components/music/ExplicitBadge';
 import { VideoSurface } from '@/components/music/VideoSurface';
 import { albumHref, artistHref } from '@/components/music/links';
@@ -107,7 +108,7 @@ export function Lcd() {
   if (!nowPlaying) {
     return (
       <div className="grid h-full place-items-center text-tertiary">
-        <Music2 size={24} strokeWidth={1.5} className="opacity-50" />
+        <LogoMark size={28} className="opacity-60" />
       </div>
     );
   }

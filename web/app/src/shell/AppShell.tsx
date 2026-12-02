@@ -6,6 +6,7 @@ import { startHistoryReporting } from '@/playback/historyReporting';
 import { startLivePresence } from '@/playback/livePresence';
 import { Outlet } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
+import { LogoMark } from '@/components/icons/LogoMark';
 import { config } from '@/config';
 import { useExtension } from '@/extension/useExtension';
 import { isMobileBrowser } from '@/lib/platform';
@@ -92,7 +93,13 @@ export function AppShell() {
       </div>
       {banner}
       {fullScreen && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 grid place-items-center bg-black">
+              <LogoMark size={64} className="animate-pulse" />
+            </div>
+          }
+        >
           <FullScreenPlayer />
         </Suspense>
       )}
