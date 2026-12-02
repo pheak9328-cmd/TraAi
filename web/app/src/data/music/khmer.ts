@@ -1,6 +1,6 @@
 import { getMusicClient } from '@/playback/youtube/innertube';
 import { mapSearch } from './mappers';
-import type { MusicItem, Shelf } from './types';
+import type { MusicItem, Shelf, Track } from './types';
 import type { Paged } from './api';
 
 /**
@@ -69,12 +69,33 @@ const KHMER_ARTISTS = [
   'ឌី ជេ ណា', 'dj na', 'ខេម', 'khem', 'សុគន្ធ', 'sokun', 'ពិសី', 'pisey',
 ];
 
-/** True when a result is recognisably Cambodian: Khmer script, a Khmer word, or a known artist. */
-function isKhmer(item: MusicItem): boolean {
-  const hay = `${item.title} ${item.subtitle} ${item.artists.map((a) => a.name).join(' ')}`;
-  if (KHMER_SCRIPT.test(hay) || KHMER_WORDS.test(hay)) return true;
-  const lower = hay.toLowerCase();
+/** True when text is recognisably Cambodian: Khmer script, a Khmer word, or a known artist. */
+export function isKhmerText(text: string): boolean {
+  if (KHMER_SCRIPT.test(text) || KHMER_WORDS.test(text)) return true;
+  const lower = text.toLowerCase();
   return KHMER_ARTISTS.some((name) => lower.includes(name));
+}
+
+/** A browse/search item (song, video, album, playlist, artist) that is Khmer. */
+export function isKhmerItem(item: MusicItem): boolean {
+  return isKhmerText(`${item.title} ${item.subtitle} ${item.artists.map((a) => a.name).join(' ')}`);
+}
+
+/** A playable track that is Khmer. */
+export function isKhmerTrack(track: Track): boolean {
+  return isKhmerText(`${track.title} ${track.album?.name ?? ''} ${track.artists.map((a) => a.name).join(' ')}`);
+}
+
+/** Keep only Khmer items. */
+export function onlyKhmerItems(items: MusicItem[]): MusicItem[] {
+  return items.filter(isKhmerItem);
+}
+
+/** Keep only Khmer rows in each shelf, dropping shelves left empty. */
+export function onlyKhmerShelves(shelves: Shelf[]): Shelf[] {
+  return shelves
+    .map((shelf) => ({ ...shelf, items: shelf.items.filter(isKhmerItem) }))
+    .filter((shelf) => shelf.items.length > 0);
 }
 
 const PER_SHELF = 18;
@@ -85,7 +106,7 @@ async function shelfFor(cat: KhmerCategory): Promise<Shelf | null> {
     const yt = await getMusicClient();
     const mapped = mapSearch(await yt.music.search(cat.query, { type: cat.type }));
     const pool = cat.type === 'video' ? mapped.videos : cat.type === 'artist' ? mapped.artists : mapped.songs;
-    const khmer = pool.filter(isKhmer);
+    const khmer = pool.filter(isKhmerItem);
     // Prefer the Khmer-filtered rows; fall back to the raw results only if the
     // filter would leave the shelf nearly empty, so a row is never blank.
     const items = (khmer.length >= 5 ? khmer : pool).slice(0, PER_SHELF);

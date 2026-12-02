@@ -13,7 +13,7 @@ import {
   mapSearch,
   mapSuggestions,
 } from './mappers';
-import { fetchKhmerExplore, fetchKhmerHome } from './khmer';
+import { fetchKhmerExplore, fetchKhmerHome, isKhmerItem, isKhmerTrack, onlyKhmerShelves } from './khmer';
 import type {
   AlbumPage,
   MusicItem,
@@ -71,7 +71,16 @@ export async function fetchCategories(): Promise<CategoryGroup[]> {
 
 export async function fetchSearch(query: string): Promise<SearchResults> {
   const yt = await getMusicClient();
-  return mapSearch(await yt.music.search(query));
+  const r = mapSearch(await yt.music.search(query));
+  // Khmer-only: every bucket shows Cambodian music only.
+  return {
+    top: r.top.filter(isKhmerItem),
+    songs: r.songs.filter(isKhmerItem),
+    artists: r.artists.filter(isKhmerItem),
+    albums: r.albums.filter(isKhmerItem),
+    playlists: r.playlists.filter(isKhmerItem),
+    videos: r.videos.filter(isKhmerItem),
+  };
 }
 
 /** YouTube Music's Songs shelf for [query]: what an import or a match is chosen from. */
@@ -84,12 +93,14 @@ export async function searchSongs(query: string): Promise<Track[]> {
 
 export async function fetchSuggestions(input: string): Promise<Suggestions> {
   const yt = await getInnertube();
-  return mapSuggestions(await yt.music.getSearchSuggestions(input));
+  const s = mapSuggestions(await yt.music.getSearchSuggestions(input));
+  return { ...s, items: s.items.filter(isKhmerItem) };
 }
 
 export async function fetchAlbum(id: string): Promise<AlbumPage> {
   const yt = await getMusicClient();
-  return mapAlbum(id, await yt.music.getAlbum(id));
+  const page = mapAlbum(id, await yt.music.getAlbum(id));
+  return { ...page, more: onlyKhmerShelves(page.more) };
 }
 
 /** How many top songs an artist page lists, as on the phone. */
@@ -112,6 +123,7 @@ export async function fetchArtist(id: string): Promise<ArtistPage> {
       // The landing page's songs are still the right ones, just fewer.
     }
   }
+  page.shelves = onlyKhmerShelves(page.shelves);
   return page;
 }
 
@@ -147,7 +159,13 @@ export async function fetchBrowse({ browseId, params }: BrowseLink): Promise<Bro
     ...(memo?.getType(YTNodes.MusicPlaylistShelf) ?? []),
   ];
   const header = memo?.getType(YTNodes.MusicHeader)?.[0] ?? (response.header as unknown);
-  return mapBrowse({ header, sections }, '');
+  const page = mapBrowse({ header, sections }, '');
+  return {
+    ...page,
+    shelves: onlyKhmerShelves(page.shelves),
+    grid: page.grid.filter(isKhmerItem),
+    tracks: page.tracks.filter(isKhmerTrack),
+  };
 }
 
 // ---- Signed in (prompt §5.3) ------------------------------------------------------
@@ -319,10 +337,11 @@ export async function fetchRadio(videoId: string): Promise<Radio> {
   const rows = panel.contents as unknown as Raw[];
   const seedCut = rows.flatMap(panelCuts).find((cut) => cut.video_id === videoId);
   const seedIsVideo = seedCut ? isMusicVideo(seedCut) : false;
-  return {
-    candidates: rows.map((raw) => panelCandidate(raw, seedIsVideo)).filter((c): c is Candidate => c !== null),
-    seedIsVideo,
-  };
+  const candidates = rows.map((raw) => panelCandidate(raw, seedIsVideo)).filter((c): c is Candidate => c !== null);
+  // Keep the autoplay queue Khmer; fall back to the raw station only if nothing
+  // Khmer came back, so playback never stalls.
+  const khmer = candidates.filter((c) => isKhmerTrack(c.track));
+  return { candidates: khmer.length ? khmer : candidates, seedIsVideo };
 }
 
 /**
