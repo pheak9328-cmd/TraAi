@@ -12,7 +12,7 @@ export default function NewPage() {
   if (missing) {
     return (
       <>
-        <PageHeader title="New" />
+        <PageHeader title="ថ្មីៗ" />
         <NeedsExtension />
       </>
     );
@@ -20,7 +20,7 @@ export default function NewPage() {
   if (explore.isError) {
     return (
       <>
-        <PageHeader title="New" />
+        <PageHeader title="ថ្មីៗ" />
         <LoadError error={explore.error} onRetry={() => void explore.refetch()} />
       </>
     );
@@ -28,7 +28,7 @@ export default function NewPage() {
   if (!explore.data) return <NewSkeleton />;
   return (
     <>
-      <PageHeader title="New" />
+      <PageHeader title="ថ្មីៗ" />
       <Shelves shelves={explore.data} />
     </>
   );

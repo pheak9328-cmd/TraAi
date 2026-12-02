@@ -7,7 +7,7 @@ import type { Track } from '@/data/music/types';
 import { HomeSkeleton } from '@/skeletons/PageSkeletons';
 import { ShelfSkeleton } from '@/skeletons/ShelfSkeleton';
 
-const RECENT_TITLE = 'Recently Played';
+const RECENT_TITLE = 'បទដែលបានស្តាប់ថមី';
 const RECENT_LIMIT = 20;
 const RECENT_SOURCE = { title: RECENT_TITLE, type: 'home' as const };
 
@@ -48,7 +48,7 @@ export default function HomePage() {
   if (missing) {
     return (
       <>
-        <PageHeader title="Home" />
+        <PageHeader title="ទំព័រដើម" />
         <NeedsExtension />
       </>
     );
@@ -57,7 +57,7 @@ export default function HomePage() {
   if (home.isError && !home.data) {
     return (
       <>
-        <PageHeader title="Home" />
+        <PageHeader title="ទំព័រដើម" />
         <LoadError error={home.error} onRetry={() => void home.refetch()} />
       </>
     );
@@ -70,7 +70,7 @@ export default function HomePage() {
     .filter((shelf) => !(recent.length > 0 && shelf.title.trim().toLowerCase() === RECENT_TITLE.toLowerCase()));
   return (
     <>
-      <PageHeader title="Home" />
+      <PageHeader title="ទំព័រដើម" />
       {recent.length > 0 && <TrackShelf title={RECENT_TITLE} to="/library/recent" tracks={recent} source={RECENT_SOURCE} />}
       <Shelves shelves={shelves} />
       <div ref={sentinel} />

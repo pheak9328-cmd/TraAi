@@ -8,13 +8,12 @@ import {
   mapArtist,
   mapBrowse,
   mapCategories,
-  mapHome,
   mapPlaylist,
   mapPlaylistTracks,
   mapSearch,
-  mapShelves,
   mapSuggestions,
 } from './mappers';
+import { fetchKhmerExplore, fetchKhmerHome } from './khmer';
 import type {
   AlbumPage,
   MusicItem,
@@ -53,22 +52,14 @@ async function orEnd<T>(nextPage: () => Promise<Paged<T>>, empty: T): Promise<Pa
   }
 }
 
-function homePage(feed: YTMusic.HomeFeed): Paged<Shelf[]> {
-  return {
-    data: mapHome(feed),
-    next: feed.has_continuation ? () => orEnd(async () => homePage(await feed.getContinuation()), []) : null,
-  };
-}
-
+/** Home: a Khmer-only feed built from real YouTube Music searches (see khmer.ts). */
 export async function fetchHome(): Promise<Paged<Shelf[]>> {
-  const yt = await getMusicClient();
-  return homePage(await yt.music.getHomeFeed());
+  return fetchKhmerHome();
 }
 
-/** The New page: YouTube Music's Explore, minus its podcast and mood carousels (mappers drop those). */
+/** The New / Explore page: Khmer genres, all from real YouTube Music searches. */
 export async function fetchExplore(): Promise<Shelf[]> {
-  const yt = await getMusicClient();
-  return mapShelves((await yt.music.getExplore()).sections);
+  return fetchKhmerExplore();
 }
 
 /** Moods & genres, read raw because YouTube.js drops the tiles' colours. */
