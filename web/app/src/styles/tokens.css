@@ -215,6 +215,16 @@
   }
 }
 
+/* Phones: the top bar and the player pill float over the scrolling page, so
+   their backdrop is re-blurred on every scrolled frame. A tighter radius
+   keeps the glass look on the dark fill at a fraction of the GPU cost.
+   Desktop keeps the full 16px material. */
+@media (max-width: 483px) {
+  :root {
+    --glassMaterialBackdropFilter: saturate(180%) blur(8px);
+  }
+}
+
 /* Increased contrast: drop the translucency, as Apple's _IC tokens do. */
 @media (prefers-contrast: more) {
   :root {

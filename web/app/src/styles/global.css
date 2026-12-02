@@ -212,6 +212,19 @@
   font: --value([*]) var(--font-family);
 }
 
+/* Pages arrive with a short opacity fade instead of a hard pop; opacity is
+   compositor-only, so the fade never costs layout or paint. The global
+   reduced-motion rule below collapses it for users who ask for stillness. */
+.page-in {
+  animation: page-in 0.24s ease;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Glass (report §1): the sidebar, the side panel and the phone's top bar. */
 @utility glass-material {
   background-color: var(--glassMaterialBackground);
@@ -234,7 +247,9 @@
   &::before {
     z-index: -1;
     background-color: var(--glassMaterialBackground);
-    backdrop-filter: saturate(2.2) blur(16px);
+    /* Same material as the chrome (220% / 16px on desktop); phones get the
+       cheaper radius from tokens.css so scrolling under the pill stays fluid. */
+    backdrop-filter: var(--glassMaterialBackdropFilter);
     box-shadow: 0 10px 40px var(--glassMaterialShadowColor);
   }
 

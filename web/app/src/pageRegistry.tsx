@@ -48,7 +48,10 @@ export function pageElement({ load, skeleton }: PageRoute) {
   const Page = lazy(load);
   return (
     <Suspense fallback={skeleton}>
-      <Page />
+      {/* A short compositor-only fade as the page replaces its skeleton. */}
+      <div className="page-in">
+        <Page />
+      </div>
     </Suspense>
   );
 }

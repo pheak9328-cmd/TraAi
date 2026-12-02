@@ -6,7 +6,7 @@ import { EmptyState, LoadError, NeedsExtension } from '@/components/music/States
 import { TrackList } from '@/components/music/TrackList';
 import { useBrowse, useYouTubeReady } from '@/data/music/queries';
 import { PlainSkeleton } from '@/skeletons/PageSkeletons';
-import { seeAllGrid, seeAllTracks } from './pageStyles';
+import { gridItem, seeAllGrid, seeAllTracks } from './pageStyles';
 
 /** See All, moods and genres: a grid, a song list, or shelves, whichever the page is. */
 export default function BrowsePage() {
@@ -29,7 +29,7 @@ export default function BrowsePage() {
       {page.grid.length > 0 && (
         <ul className={seeAllGrid} data-wide={page.grid.every((i) => i.wide) || undefined}>
           {page.grid.map((item, i) => (
-            <li key={`${item.id}-${i}`}>
+            <li key={`${item.id}-${i}`} className={gridItem}>
               {item.kind === 'artist' ? (
                 <CircleLockup item={item} />
               ) : item.wide ? (
