@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/PageHeader';
+import { LogoMark } from '@/components/icons/LogoMark';
 import { SquareLockup } from '@/components/music/Lockups';
 import { EmptyState, LoadError, NeedsExtension, stateStyles } from '@/components/music/States';
 import type { MusicItem } from '@/data/music/types';
@@ -41,6 +42,7 @@ export default function SpotifyPage() {
       <>
         <PageHeader title="Spotify" />
         <div className={stateStyles.state}>
+          <LogoMark size={56} className="mb-3" />
           <p className={stateStyles.title}>{title}</p>
           <p className={stateStyles.detail}>{detail}</p>
           <button
