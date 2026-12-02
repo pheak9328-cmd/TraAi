@@ -472,6 +472,15 @@ object AppSettings {
     val reduceAnimation = MutableStateFlow(false)
 
     /**
+     * The desktop frame: a landscape window with the tabs down the left edge
+     * instead of across the bottom, the way the web player's desktop layout
+     * reads. Off by default — the phone frame is the app as it always was.
+     * Remembered across launches, and the single button above the bottom bars
+     * is what swaps between the two (see `LayoutModeToggle`).
+     */
+    val desktopMode = MutableStateFlow(false)
+
+    /**
      * Whether the welcome pages (party name, then YouTube sign-in) have been
      * through. Absent rather than true for anyone updating from a build that
      * had no onboarding, so they get it once too — they have no party name yet.
@@ -1109,6 +1118,7 @@ object AppSettings {
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, true)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
+        desktopMode.value = prefs.getBoolean(KEY_DESKTOP_MODE, false)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         performanceRefreshRate.value = normalizePerformanceRefreshRate(
@@ -1557,6 +1567,11 @@ object AppSettings {
         val editor = prefs.edit().putBoolean(KEY_REDUCE_ANIMATION, value)
         if (value) editor.putBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         editor.apply()
+    }
+
+    fun setDesktopMode(value: Boolean) {
+        desktopMode.value = value
+        prefs.edit().putBoolean(KEY_DESKTOP_MODE, value).apply()
     }
 
     fun setOnboardingComplete() {
@@ -2450,6 +2465,7 @@ object AppSettings {
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
+    private const val KEY_DESKTOP_MODE = "desktop_mode"
     private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
