@@ -12,10 +12,22 @@
     <title>Traspotify</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <!-- Artwork CDNs: open the connections before the first cover is requested. -->
-    <link rel="preconnect" href="https://lh3.googleusercontent.com" />
-    <link rel="preconnect" href="https://i.ytimg.com" />
+    <!-- Apply remembered phone/desktop layout before first paint to prevent layout shift. -->
+    <script>
+      try {
+        var m = localStorage.getItem('traspotify:layout-mode');
+        if (m !== 'phone' && m !== 'desktop') {
+          m = matchMedia('(max-width:483px)').matches ? 'phone' : 'desktop';
+        }
+        document.documentElement.dataset.layout = m;
+      } catch (e) {}
+    </script>
+    <!-- Preconnect to music, artwork, and party origins so first requests avoid DNS/TLS wait. -->
+    <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />
+    <link rel="preconnect" href="https://i.ytimg.com" crossorigin />
+    <link rel="preconnect" href="https://music.youtube.com" crossorigin />
     <link rel="dns-prefetch" href="https://yt3.googleusercontent.com" />
+    <link rel="dns-prefetch" href="https://api.bitchord.kushagrasingh.in" />
     <!-- Non-blocking DM Sans font load so first paint is never delayed. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -73,7 +85,7 @@
     <div id="root">
       <div class="boot-shell" aria-label="Loading Traspotify">
         <div class="boot-brand">
-          <img src="/favicon.svg" width="28" height="28" alt="" />
+          <img src="/favicon.svg" width="28" height="28" fetchpriority="high" alt="" />
           <span>Traspotify</span>
         </div>
       </div>

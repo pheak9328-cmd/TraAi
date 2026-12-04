@@ -6,15 +6,17 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { registerServiceWorker } from '@/lib/pwa';
 import { queryClient } from '@/lib/queryClient';
 import { initQueryPersistence } from '@/lib/queryPersist';
+import { preloadRoute } from '@/pageRegistry';
 import { routes } from '@/routes';
-// Sets the remembered phone/desktop frame and the dark theme on <html> before
-// the first paint, so the app never flashes the other layout on the way in.
 import '@/state/ui';
 import '@/styles/global.css';
 
-// Hydrate cached Home/Explore data from IndexedDB for instant startup paint
-// and register the silent offline-cache Service Worker.
+// Hydrate persisted IndexedDB feeds, preload the landing route chunk + data in
+// parallel with React mount (eliminating the `/` -> `/home` waterfall), and
+// register the silent offline-cache service worker.
 initQueryPersistence(queryClient);
+const initialPath = window.location.pathname === '/' ? '/home' : window.location.pathname;
+preloadRoute(initialPath);
 registerServiceWorker();
 
 const router = createBrowserRouter(routes);
