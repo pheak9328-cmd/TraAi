@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { shelfHeader, shelfKinds, shelfList, shelfSection, type ShelfKind } from '@/components/shelf';
 import type { MusicItem, Shelf, Track } from '@/data/music/types';
@@ -9,11 +9,9 @@ import { CircleLockup, SquareLockup, TrackLockup, VideoLockup } from './Lockups'
 import { playList } from './play';
 
 // Arrow buttons (report §2): 28×52 glass pills, only ≥1000px, shown on shelf hover.
-// The 60px backdrop blur is applied only while the shelf is hovered: a shelf
-// page keeps ~20 of these arrows mounted, and blurring under an invisible
-// (opacity-0) pill still costs a full backdrop pass per arrow on every frame.
+// Backdrop blur applies only while hovered so ~20 hidden arrows cost zero GPU passes.
 const arrow =
-  'absolute top-1/2 z-3 hidden h-13 w-7 -translate-y-1/2 place-items-center rounded-pill bg-thin-material text-secondary opacity-0 transition-[opacity,background-color,color] duration-(--duration-arrow) ease-linear hover:text-primary disabled:pointer-events-none desktop:lg:grid desktop:lg:enabled:group-hover/shelf:opacity-100 desktop:lg:group-hover/shelf:[backdrop-filter:saturate(180%)_blur(60px)]';
+  'absolute top-1/2 z-3 hidden h-13 w-7 -translate-y-1/2 place-items-center rounded-pill bg-thin-material text-secondary opacity-0 transition-[opacity,background-color,color] duration-(--duration-arrow) ease-linear hover:text-primary disabled:pointer-events-none desktop:lg:grid desktop:lg:enabled:group-hover/shelf:opacity-100 desktop:lg:group-hover/shelf:[backdrop-filter:saturate(180%)_blur(24px)]';
 
 function renderItem(shelf: Shelf, item: MusicItem): ReactNode {
   switch (shelf.layout) {
@@ -29,20 +27,20 @@ function renderItem(shelf: Shelf, item: MusicItem): ReactNode {
 }
 
 /**
- * A shelf's scrolling row with Apple's hover arrows (report §2), around any
- * list items: the shelves below, and the artist page's Top Songs.
+ * A shelf's scrolling row with Apple's hover arrows (report §2), native
+ * momentum scrolling on touch, and smooth mouse drag-to-scroll with inertia
+ * on desktop.
  */
 export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: ReactNode }) {
   const list = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
+  const [dragging, setDragging] = useState(false);
 
   const measure = useCallback(() => {
     const el = list.current;
     if (!el) return;
     const start = el.scrollLeft <= 2;
     const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
-    // Keep the same object when nothing changed: a fresh object every scroll
-    // event re-rendered the whole shelf (every lockup) at scroll frequency.
     setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
   }, []);
 
@@ -55,7 +53,34 @@ export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: R
       measure();
     });
   }, [measure]);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  // Smooth mouse drag-to-scroll + inertia state (touch keeps native compositor scroll).
+  const drag = useRef({
+    active: false,
+    moved: false,
+    pointerId: -1,
+    startX: 0,
+    startScroll: 0,
+    lastX: 0,
+    lastTime: 0,
+    velocity: 0,
+    inertiaFrame: 0,
+    suppressClickUntil: 0,
+  });
+
+  const stopInertia = useCallback(() => {
+    if (drag.current.inertiaFrame) {
+      cancelAnimationFrame(drag.current.inertiaFrame);
+      drag.current.inertiaFrame = 0;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      cancelAnimationFrame(frame.current);
+      stopInertia();
+    };
+  }, [stopInertia]);
 
   useEffect(() => {
     measure();
@@ -66,10 +91,100 @@ export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: R
     return () => observer.disconnect();
   }, [measure]);
 
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLUListElement>) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      const el = list.current;
+      if (!el || el.scrollWidth <= el.clientWidth + 2) return;
+      stopInertia();
+      const d = drag.current;
+      d.active = true;
+      d.moved = false;
+      d.pointerId = e.pointerId;
+      d.startX = e.clientX;
+      d.startScroll = el.scrollLeft;
+      d.lastX = e.clientX;
+      d.lastTime = performance.now();
+      d.velocity = 0;
+    },
+    [stopInertia],
+  );
+
+  const onPointerMove = useCallback((e: React.PointerEvent<HTMLUListElement>) => {
+    const d = drag.current;
+    if (!d.active || e.pointerId !== d.pointerId) return;
+    const el = list.current;
+    if (!el) return;
+    const dx = e.clientX - d.startX;
+    if (!d.moved) {
+      if (Math.abs(dx) < 6) return;
+      d.moved = true;
+      setDragging(true);
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore if pointer already left */
+      }
+    }
+    el.scrollLeft = d.startScroll - dx;
+    const now = performance.now();
+    const dt = Math.max(1, now - d.lastTime);
+    const instant = ((d.lastX - e.clientX) / dt) * 16;
+    d.velocity = d.velocity * 0.6 + instant * 0.4;
+    d.lastX = e.clientX;
+    d.lastTime = now;
+  }, []);
+
+  const endDrag = useCallback(
+    (e: React.PointerEvent<HTMLUListElement>) => {
+      const d = drag.current;
+      if (!d.active || e.pointerId !== d.pointerId) return;
+      const el = list.current;
+      const wasMoved = d.moved;
+      d.active = false;
+      d.moved = false;
+      d.pointerId = -1;
+      if (wasMoved) {
+        setDragging(false);
+        d.suppressClickUntil = performance.now() + 250;
+        if (el) {
+          try {
+            if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+          } catch {
+            /* ignore */
+          }
+          // Smooth inertia glide after releasing a mouse drag.
+          let v = d.velocity;
+          if (Math.abs(v) > 0.8) {
+            const glide = () => {
+              el.scrollLeft += v;
+              v *= 0.92;
+              if (Math.abs(v) > 0.4) {
+                d.inertiaFrame = requestAnimationFrame(glide);
+              } else {
+                d.inertiaFrame = 0;
+              }
+            };
+            d.inertiaFrame = requestAnimationFrame(glide);
+          }
+        }
+      }
+    },
+    [],
+  );
+
+  const onClickCapture = useCallback((e: React.MouseEvent<HTMLUListElement>) => {
+    if (performance.now() < drag.current.suppressClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, []);
+
   /** Pages by one viewport of columns, as Apple's arrows do. */
   const page = (direction: 1 | -1) => {
     const el = list.current;
     if (!el) return;
+    stopInertia();
     const gutter = Number.parseFloat(getComputedStyle(el).paddingInlineStart) || 0;
     el.scrollBy({ left: direction * (el.clientWidth - gutter * 2), behavior: 'smooth' });
   };
@@ -84,7 +199,17 @@ export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: R
       >
         <ChevronLeft size={20} strokeWidth={2.4} />
       </button>
-      <ul ref={list} className={`${shelfList} ${shelfKinds[kind]}`} onScroll={onScroll}>
+      <ul
+        ref={list}
+        className={`${shelfList} ${shelfKinds[kind]}${dragging ? ' cursor-grabbing snap-none' : ' desktop:lg:cursor-grab'}`}
+        onScroll={onScroll}
+        onWheel={stopInertia}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClickCapture={onClickCapture}
+      >
         {children}
       </ul>
       <button
@@ -100,7 +225,7 @@ export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: R
 }
 
 /** A shelf's title, a link with a chevron when there's a page behind it. */
-function ShelfTitle({ title, to }: { title: string; to?: string | null }) {
+const ShelfTitle = memo(function ShelfTitle({ title, to }: { title: string; to?: string | null }) {
   return (
     <div className={shelfHeader}>
       <h2 className="type-title-2-emphasized">
@@ -115,7 +240,7 @@ function ShelfTitle({ title, to }: { title: string; to?: string | null }) {
       </h2>
     </div>
   );
-}
+});
 
 export const trackItem = (track: Track): MusicItem => ({
   kind: 'song',
@@ -134,7 +259,17 @@ export const trackItem = (track: Track): MusicItem => ({
  * Songs in four rows, as the phone's Top Songs and Recently Played: any one
  * plays the whole shelf from there.
  */
-export function TrackShelf({ title, to, tracks, source }: { title: string; to?: string | null; tracks: Track[]; source: QueueSource }) {
+export const TrackShelf = memo(function TrackShelf({
+  title,
+  to,
+  tracks,
+  source,
+}: {
+  title: string;
+  to?: string | null;
+  tracks: Track[];
+  source: QueueSource;
+}) {
   return (
     <section className={shelfSection} aria-label={title}>
       <ShelfTitle title={title} to={to} />
@@ -147,10 +282,10 @@ export function TrackShelf({ title, to, tracks, source }: { title: string; to?: 
       </ShelfScroller>
     </section>
   );
-}
+});
 
-/** A titled horizontal shelf (report §2): grid columns per breakpoint, scroll-snap, hover arrows. */
-export function ShelfView({ shelf }: { shelf: Shelf }) {
+/** A titled horizontal shelf (report §2): grid columns per breakpoint, smooth drag/swipe, hover arrows. */
+export const ShelfView = memo(function ShelfView({ shelf }: { shelf: Shelf }) {
   return (
     <section className={shelfSection} aria-label={shelf.title}>
       <ShelfTitle title={shelf.title} to={shelf.seeAll ? browseHref(shelf.seeAll) : null} />
@@ -161,10 +296,10 @@ export function ShelfView({ shelf }: { shelf: Shelf }) {
       </ShelfScroller>
     </section>
   );
-}
+});
 
 /** Shelves in order, each its own section. */
-export function Shelves({ shelves }: { shelves: Shelf[] }) {
+export const Shelves = memo(function Shelves({ shelves }: { shelves: Shelf[] }) {
   return (
     <>
       {shelves.map((shelf, i) => (
@@ -172,4 +307,4 @@ export function Shelves({ shelves }: { shelves: Shelf[] }) {
       ))}
     </>
   );
-}
+});

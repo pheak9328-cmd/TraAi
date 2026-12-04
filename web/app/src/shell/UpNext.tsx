@@ -1,6 +1,6 @@
 import { party, useParty } from '@/party/listenTogether';
-import { Infinity as InfinityIcon, MoreHorizontal, X } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { GripVertical, Infinity as InfinityIcon, MoreHorizontal, X } from 'lucide-react';
+import { memo, useCallback, useRef, useState } from 'react';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
 import { Artwork } from '@/components/music/Artwork';
 import { formatDuration } from '@/components/music/links';
@@ -11,30 +11,38 @@ import { CROSSFADE_CHOICES, usePlayer } from '@/state/player';
 const square = 'grid size-7 place-items-center rounded-[6px] text-secondary hover:bg-quinary aria-pressed:text-key';
 const list = 'flex flex-col';
 
-/** A row: 55px, [art] 40px [title] 1fr [right] 40px, gap 12px, radius 6px; a key-colour line where a drag would drop. */
-function Row({
-  entry,
-  at,
-  onDragStart,
-  onDropAt,
-  dragging,
-}: {
+interface RowProps {
   entry: QueueEntry;
   at: number;
+  dragging: boolean;
+  isDropTarget: boolean;
+  onPointerDragStart: (at: number, e: React.PointerEvent<HTMLElement>) => void;
   onDragStart: (at: number) => void;
   onDropAt: (at: number) => void;
-  dragging: boolean;
-}) {
+}
+
+/** A row: 55px, [art] 40px [title] 1fr [right] auto, gap 10px, radius 6px; smooth mouse & touch drag reorder. */
+const Row = memo(function Row({
+  entry,
+  at,
+  dragging,
+  isDropTarget,
+  onPointerDragStart,
+  onDragStart,
+  onDropAt,
+}: RowProps) {
   const { jumpTo, removeAt, playNext } = usePlayer.getState();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [over, setOver] = useState(false);
   const close = useCallback(() => setAnchor(null), []);
   const { track } = entry;
+  const showDropLine = over || isDropTarget;
 
   return (
     <li
-      className="group/row relative grid h-[55px] grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-x-3 rounded-row px-2.5 hover:bg-quinary data-dragging:opacity-40 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key"
-      data-over={over || undefined}
+      data-queue-at={at}
+      className="group/row relative grid h-[55px] grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-row px-2.5 [contain:layout_style] transition-[opacity,background-color] duration-150 hover:bg-quinary data-dragging:scale-[0.98] data-dragging:bg-quinary/80 data-dragging:opacity-55 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key"
+      data-over={showDropLine || undefined}
       data-dragging={dragging || undefined}
       draggable
       onDragStart={(e) => {
@@ -55,9 +63,9 @@ function Row({
     >
       <div className="relative size-10">
         <Artwork src={track.thumbnail} displayWidth={40} radius="var(--radius-artwork-small)" />
-        {/* The ✕ over the artwork's top-left, on hover. */}
+        {/* The ✕ over the artwork's top-left, on hover (blur only while visible). */}
         <button
-          className="absolute -top-1.5 -left-1.5 hidden size-[22px] place-items-center rounded-full bg-thick-material text-primary shadow-[0_1px_3px_#0004] [backdrop-filter:blur(10px)] group-hover/row:grid"
+          className="absolute -top-1.5 -left-1.5 hidden size-[22px] place-items-center rounded-full bg-thick-material text-primary shadow-[0_1px_3px_#0004] group-hover/row:grid group-hover/row:[backdrop-filter:blur(10px)]"
           aria-label={`Remove ${track.title}`}
           onClick={() => removeAt(at)}
         >
@@ -68,16 +76,29 @@ function Row({
         <span className="truncate type-body text-primary">{track.title}</span>
         <span className="truncate type-body text-secondary">{track.artists.map((a) => a.name).join(', ')}</span>
       </button>
-      <div className="relative grid items-center justify-items-end">
-        <span className="type-body tabular-nums text-secondary group-hover/row:invisible group-has-[[data-open]]/row:invisible">{formatDuration(track.durationSec)}</span>
+      <div className="relative flex items-center justify-end gap-1">
+        <div className="relative grid w-9 items-center justify-items-end">
+          <span className="type-body tabular-nums text-secondary group-hover/row:invisible group-has-[[data-open]]/row:invisible">
+            {formatDuration(track.durationSec)}
+          </span>
+          <button
+            className="absolute inset-y-0 right-0 my-auto hidden size-7 place-items-center rounded-full text-key group-hover/row:grid data-open:grid"
+            aria-label={`More options for ${track.title}`}
+            aria-haspopup="menu"
+            data-open={anchor !== null || undefined}
+            onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
+          >
+            <MoreHorizontal size={16} />
+          </button>
+        </div>
+        {/* Touch + mouse drag handle so reordering works smoothly on phone and desktop. */}
         <button
-          className="absolute inset-y-0 right-0 my-auto hidden size-7 place-items-center rounded-full text-key group-hover/row:grid data-open:grid"
-          aria-label={`More options for ${track.title}`}
-          aria-haspopup="menu"
-          data-open={anchor !== null || undefined}
-          onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
+          type="button"
+          className="grid size-7 cursor-grab touch-none place-items-center rounded-[6px] text-tertiary opacity-65 hover:bg-quinary hover:text-primary active:cursor-grabbing phone:opacity-80"
+          aria-label={`Reorder ${track.title}`}
+          onPointerDown={(e) => onPointerDragStart(at, e)}
         >
-          <MoreHorizontal size={16} />
+          <GripVertical size={15} />
         </button>
       </div>
       {anchor && (
@@ -100,7 +121,7 @@ function Row({
       )}
     </li>
   );
-}
+});
 
 /** Apple's Up Next (report §7), over the three-tier queue: what's next, then AutoPlay's section. */
 export function UpNext() {
@@ -117,7 +138,68 @@ export function UpNext() {
   const { clearUpNext, setAutoplay, setCrossfade, setAutomix, move } = usePlayer.getState();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dropTarget, setDropTarget] = useState<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setAnchor(null), []);
+
+  // Smooth touch & mouse pointer drag-to-reorder on the grip handle.
+  const onPointerDragStart = useCallback(
+    (at: number, e: React.PointerEvent<HTMLElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const target = e.currentTarget;
+      try {
+        target.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      setDragFrom(at);
+      setDropTarget(at);
+      let latestTarget = at;
+
+      const onMove = (ev: PointerEvent) => {
+        const container = scrollRef.current;
+        if (container) {
+          const rect = container.getBoundingClientRect();
+          if (ev.clientY < rect.top + 48) container.scrollTop -= 8;
+          else if (ev.clientY > rect.bottom - 48) container.scrollTop += 8;
+        }
+        const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-queue-at]');
+        if (hit) {
+          const next = Number(hit.dataset.queueAt);
+          if (Number.isFinite(next) && next !== latestTarget) {
+            latestTarget = next;
+            setDropTarget(next);
+          }
+        }
+      };
+
+      const finish = (commit: boolean) => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+        if (commit && latestTarget !== at) move(at, latestTarget);
+        setDragFrom(null);
+        setDropTarget(null);
+      };
+
+      const onUp = () => finish(true);
+      const onCancel = () => finish(false);
+      window.addEventListener('pointermove', onMove, { passive: true });
+      window.addEventListener('pointerup', onUp, { once: true });
+      window.addEventListener('pointercancel', onCancel, { once: true });
+    },
+    [move],
+  );
+
+  const handleDropAt = useCallback(
+    (to: number) => {
+      if (dragFrom !== null && dragFrom !== to) move(dragFrom, to);
+      setDragFrom(null);
+      setDropTarget(null);
+    },
+    [dragFrom, move],
+  );
 
   const tiers = queue.map((e) => e.tier);
   const autoplayAt = autoplaySectionStart(tiers, index);
@@ -134,11 +216,10 @@ export function UpNext() {
         entry={entry}
         at={at}
         dragging={dragFrom === at}
+        isDropTarget={dragFrom !== null && dropTarget === at && dragFrom !== at}
+        onPointerDragStart={onPointerDragStart}
         onDragStart={setDragFrom}
-        onDropAt={(to) => {
-          if (dragFrom !== null) move(dragFrom, to);
-          setDragFrom(null);
-        }}
+        onDropAt={handleDropAt}
       />
     ));
 
@@ -189,7 +270,10 @@ export function UpNext() {
           </p>
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-[120px] [scrollbar-width:thin]">
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch] will-change-scroll px-2 pb-[120px] [scrollbar-width:thin]"
+        >
           <ol className={list}>{rows(beforeAutoplay)}</ol>
           {afterAutoplay.length > 0 && (
             <>

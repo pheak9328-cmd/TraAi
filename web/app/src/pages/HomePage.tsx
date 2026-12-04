@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { PageHeader } from '@/components/PageHeader';
 import { Shelves, TrackShelf } from '@/components/music/ShelfView';
 import { LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
@@ -37,9 +37,12 @@ function isRemovedShelf(title: string): boolean {
  */
 function useRecentlyPlayed(): Track[] {
   const history = useLibrary('recent');
-  const first = history.data?.pages[0]?.data.tracks ?? [];
-  const seen = new Set<string>();
-  return first.filter((t) => !seen.has(t.videoId) && seen.add(t.videoId)).slice(0, RECENT_LIMIT);
+  const first = history.data?.pages[0]?.data.tracks;
+  return useMemo(() => {
+    if (!first || first.length === 0) return [];
+    const seen = new Set<string>();
+    return first.filter((t) => !seen.has(t.videoId) && seen.add(t.videoId)).slice(0, RECENT_LIMIT);
+  }, [first]);
 }
 
 /** YouTube Music's home feed, as Apple's Home: shelf after shelf, more as you scroll. */
@@ -64,6 +67,15 @@ export default function HomePage() {
     return () => observer.disconnect();
   }, [home.hasNextPage, home.isFetchingNextPage, home.isFetchNextPageError, home.fetchNextPage]);
 
+  // YouTube's feed can carry its own, older Recently Played; the history wins, as on the phone.
+  const shelves = useMemo(() => {
+    if (!home.data) return [];
+    return home.data.pages
+      .flatMap((page) => page.data)
+      .filter((shelf) => !isRemovedShelf(shelf.title))
+      .filter((shelf) => !(recent.length > 0 && shelf.title.trim().toLowerCase() === RECENT_TITLE.toLowerCase()));
+  }, [home.data, recent.length]);
+
   if (missing) {
     return (
       <>
@@ -83,11 +95,6 @@ export default function HomePage() {
   }
   if (!home.data) return <HomeSkeleton />;
 
-  // YouTube's feed can carry its own, older Recently Played; the history wins, as on the phone.
-  const shelves = home.data.pages
-    .flatMap((page) => page.data)
-    .filter((shelf) => !isRemovedShelf(shelf.title))
-    .filter((shelf) => !(recent.length > 0 && shelf.title.trim().toLowerCase() === RECENT_TITLE.toLowerCase()));
   return (
     <>
       <PageHeader title="ទំព័រដើម" />

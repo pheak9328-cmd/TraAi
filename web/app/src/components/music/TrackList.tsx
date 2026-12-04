@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { PauseIcon, PlayIcon } from '@/components/icons/Transport';
 import type { ArtistRef, Track } from '@/data/music/types';
@@ -13,8 +13,8 @@ import { TrackMenu } from './TrackMenu';
 type Variant = 'album' | 'playlist';
 
 const ROW_HEIGHT: Record<Variant, number> = { album: 46, playlist: 54 };
-/** Below this, plain rows: an album or a short playlist gains nothing from virtualizing. */
-const VIRTUALIZE_FROM = 80;
+/** Virtualize medium & long tracklists so scrolling stays 60/120fps with minimal DOM nodes. */
+const VIRTUALIZE_FROM = 40;
 
 interface TrackListProps {
   tracks: Track[];
@@ -46,7 +46,7 @@ const link = 'text-inherit hover:underline group-data-current/row:text-primary';
  * a fill on hover, a stronger one for the playing row.
  */
 const row = [
-  'group/row relative grid items-center bg-transparent hover:bg-tracklist-hover data-unavailable:cursor-default',
+  'group/row relative grid items-center bg-transparent [contain:layout_style] hover:bg-tracklist-hover data-unavailable:cursor-default',
   'data-current:bg-[color-mix(in_srgb,var(--systemPrimary)_12%,transparent)]',
   'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:border-t-[0.5px] before:border-t-divider',
   'hover:before:border-t-transparent data-current:before:border-t-transparent [&:hover+&]:before:border-t-transparent [&[data-current]+&]:before:border-t-transparent',
@@ -92,7 +92,7 @@ interface RowProps {
   onPlayRow: () => void;
 }
 
-function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps) {
+const Row = memo(function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps) {
   const current = usePlayer((s) => s.nowPlaying?.videoId === track.videoId);
   const playing = usePlayer((s) => s.nowPlaying?.videoId === track.videoId && (s.status === 'playing' || s.status === 'buffering'));
   const togglePlay = usePlayer((s) => s.togglePlay);
@@ -194,7 +194,7 @@ function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps)
       </div>
     </div>
   );
-}
+});
 
 function Header() {
   return (

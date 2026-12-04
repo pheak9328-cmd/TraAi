@@ -115,10 +115,11 @@ export function AppShell() {
             <LayoutToggle className="pointer-events-auto" />
           </div>
         )}
-        {/* The page scrolls under the fixed sidebar and the floating player. */}
+        {/* The page scrolls under the fixed sidebar and the floating player.
+            Promoted to its own compositor layer so scrolling stays at 60/120fps. */}
         <main
           id="scrollable-page"
-          className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-y-contain pl-(--web-navigation-width) [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in desktop:pt-[60px] phone:pt-(--mobile-top-bar-height) phone:pl-0"
+          className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch] will-change-scroll [transform:translateZ(0)] pl-(--web-navigation-width) [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in desktop:pt-[60px] phone:pt-(--mobile-top-bar-height) phone:pl-0"
         >
           {/* Clears the floating pill: its height, its offset, and some air. */}
           <div className="min-h-full pb-[calc(var(--player-pill-height)+var(--player-bottom-offset)+40px)]">

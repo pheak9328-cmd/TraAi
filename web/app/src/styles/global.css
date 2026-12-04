@@ -239,11 +239,14 @@
 @utility glass-material {
   background-color: var(--glassMaterialBackground);
   backdrop-filter: var(--glassMaterialBackdropFilter);
+  -webkit-backdrop-filter: var(--glassMaterialBackdropFilter);
+  transform: translateZ(0);
 }
 
 /* The player pill's glass: blurred fill and drop shadow (::before), 0.5px inner stroke (::after). */
 @utility glass-pill {
   isolation: isolate;
+  transform: translateZ(0);
 
   &::before,
   &::after {
@@ -260,6 +263,7 @@
     /* Same material as the chrome (220% / 16px on desktop); phones get the
        cheaper radius from tokens.css so scrolling under the pill stays fluid. */
     backdrop-filter: var(--glassMaterialBackdropFilter);
+    -webkit-backdrop-filter: var(--glassMaterialBackdropFilter);
     box-shadow: 0 10px 40px var(--glassMaterialShadowColor);
   }
 
@@ -314,7 +318,7 @@
   font-family: 'Traspotify SF Pro Display';
   src: url('../assets/fonts/sf-pro-display-regular.woff2') format('woff2');
   font-weight: 400;
-  font-display: block;
+  font-display: swap;
   unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+0370-03FF, U+0400-052F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF,
     U+2100-214F, U+2190-21FF, U+2212, U+FEFF, U+FFFD;
 }
@@ -323,7 +327,7 @@
   font-family: 'Traspotify SF Pro Display';
   src: url('../assets/fonts/sf-pro-display-bold.woff2') format('woff2');
   font-weight: 700;
-  font-display: block;
+  font-display: swap;
   unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+0370-03FF, U+0400-052F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF,
     U+2100-214F, U+2190-21FF, U+2212, U+FEFF, U+FFFD;
 }
@@ -375,6 +379,8 @@
   a {
     color: inherit;
     text-decoration: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   button {
@@ -385,6 +391,7 @@
     padding: 0;
     margin: 0;
     cursor: pointer;
+    touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
 

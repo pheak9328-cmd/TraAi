@@ -147,7 +147,7 @@ export function Sidebar() {
     <>
       {/* Below 484px the sidebar is a drawer opened from the top bar's menu button. */}
       <nav
-        className="absolute inset-y-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col glass-material phone:w-[min(300px,82vw)] phone:-translate-x-full phone:shadow-glass phone:transition-transform phone:duration-(--duration-panel) phone:ease-panel phone:data-[open=true]:translate-none"
+        className="absolute inset-y-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col glass-material phone:w-[min(300px,82vw)] phone:-translate-x-full phone:will-change-transform phone:shadow-glass phone:transition-transform phone:duration-(--duration-panel) phone:ease-panel phone:data-[open=true]:translate-none"
         data-open={drawerOpen}
         data-app-sidebar
         aria-label="Main"
@@ -158,7 +158,7 @@ export function Sidebar() {
             <span className="type-[700_19px/24px] tracking-[-0.01em]" data-sidebar-brand>Traspotify</span>
           </PrefetchLink>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto pr-3 pl-5 [scrollbar-width:none]" data-sidebar-pad>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch] pr-3 pl-5 [scrollbar-width:none]" data-sidebar-pad>
           <NavList items={PRIMARY} onNavigate={close} />
           {signedIn && <LibraryNav onNavigate={close} />}
           {spotifySignedIn && <SpotifyNav onNavigate={close} />}

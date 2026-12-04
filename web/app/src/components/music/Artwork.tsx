@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { sizedArtwork } from '@/lib/artwork';
 
 interface ArtworkProps {
@@ -13,20 +13,32 @@ interface ArtworkProps {
   eager?: boolean;
 }
 
-const frame = 'relative isolate w-full overflow-hidden bg-joe artwork-stroke';
+const frame = 'relative isolate w-full overflow-hidden bg-joe artwork-stroke [contain:layout_paint]';
 
 /**
  * Fixed-aspect artwork: a neutral placeholder until the image decodes, then a
- * short fade (prompt §3). The 0.5px inner stroke is Apple's "has-borders"
- * treatment (report §1).
+ * crisp 150ms fade (instant when already cached in memory/SW so scrolling back
+ * never flashes gray).
  */
-export function Artwork({ src, displayWidth, aspect = 1, radius, className, eager }: ArtworkProps) {
+export const Artwork = memo(function Artwork({ src, displayWidth, aspect = 1, radius, className, eager }: ArtworkProps) {
+  const imgRef = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
   // googleusercontent answers bursts with 429 (lib/artwork.ts). A failed load
   // is retried once after a pause, then falls back to YouTube's own URL.
   const [attempt, setAttempt] = useState(0);
   const sized = src ? sizedArtwork(src, displayWidth, aspect) : null;
   const url = attempt >= 2 || sized === src ? src : sized;
+
+  // Already-cached artwork (browser memory or Service Worker) paints immediately with zero fade flash.
+  useLayoutEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [url, attempt]);
+
   return (
     <div
       className={className ? `${frame} ${className}` : frame}
@@ -34,8 +46,9 @@ export function Artwork({ src, displayWidth, aspect = 1, radius, className, eage
     >
       {url && (
         <img
+          ref={imgRef}
           key={`${url}#${attempt}`}
-          className="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-250 ease-in data-loaded:opacity-100"
+          className="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-150 ease-out data-loaded:opacity-100"
           data-loaded={loaded || undefined}
           src={url}
           alt=""
@@ -54,4 +67,4 @@ export function Artwork({ src, displayWidth, aspect = 1, radius, className, eage
       )}
     </div>
   );
-}
+});
