@@ -308,15 +308,16 @@ private fun TonePad(
     val currentOnChange by rememberUpdatedState(onChange)
 
     // Spring, not tween: the puck has to keep up with a fast drag and still
-    // settle rather than arrive and stop dead.
+    // settle rather than arrive and stop dead. Critical damping keeps it from
+    // bouncing past a detent while the finger is moving quickly between steps.
     val animatedX by animateFloatAsState(
         targetValue = x.toFloat(),
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessHigh),
+        animationSpec = spring(dampingRatio = 1f, stiffness = Spring.StiffnessHigh),
         label = "tonePadX",
     )
     val animatedY by animateFloatAsState(
         targetValue = y.toFloat(),
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessHigh),
+        animationSpec = spring(dampingRatio = 1f, stiffness = Spring.StiffnessHigh),
         label = "tonePadY",
     )
 

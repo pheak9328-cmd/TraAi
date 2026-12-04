@@ -1,4 +1,4 @@
-// BitChord: the Automix loop mix's renderer. Two decks, each a decoded region
+// Traspotify: the Automix loop mix's renderer. Two decks, each a decoded region
 // of one song played through Signalsmith Stretch, looped on whole bars and
 // following a tempo ramp beat by beat, mixed into one stereo stream.
 //

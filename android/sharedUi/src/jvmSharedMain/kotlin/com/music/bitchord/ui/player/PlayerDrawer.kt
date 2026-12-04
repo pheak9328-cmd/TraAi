@@ -114,12 +114,15 @@ fun PlayerDrawer(
     // How far the drawer has been dragged down, in pixels. Released, it either
     // springs back or goes — see [DISMISS_DRAG_FRACTION].
     var drag by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
     var height by remember { mutableIntStateOf(0) }
-    val offset by animateFloatAsState(
+    val settledOffset by animateFloatAsState(
         targetValue = drag,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "playerDrawerOffset",
     )
+    // Spring only after release; while the pointer is down the sheet follows it directly.
+    val offset = if (dragging) drag else settledOffset
     // Fades with the drawer rather than staying at full strength under a sheet
     // halfway off the screen, which is what makes the drag feel connected.
     val scrimAlpha = if (height > 0) (1f - offset / height).coerceIn(0f, 1f) else 1f
@@ -141,19 +144,24 @@ fun PlayerDrawer(
     // answers to its own drag alone, because a scroll leftover means something
     // else there and must not be read as a pull.
     val dismissOnRelease: () -> Unit = {
+        dragging = false
         if (height > 0 && drag > height * DISMISS_DRAG_FRACTION) onDismiss() else drag = 0f
     }
     val drawerScroll = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (drag <= 0f || available.y >= 0f) return Offset.Zero
+                dragging = true
                 val used = available.y.coerceAtLeast(-drag)
                 drag += used
                 return Offset(0f, used)
             }
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput && available.y > 0f) drag += available.y
+                if (source == NestedScrollSource.UserInput && available.y > 0f) {
+                    dragging = true
+                    drag += available.y
+                }
                 // Upward leftover is taken only as far as the drawer has already
                 // been dragged. Returning all of it would hand the player sheet
                 // — the very thing this connection is here to keep clear — the
@@ -162,6 +170,7 @@ fun PlayerDrawer(
                 // top consumes nothing and so never produces a pre-scroll to
                 // give back.
                 if (drag > 0f && available.y < 0f) {
+                    dragging = true
                     val used = available.y.coerceAtLeast(-drag)
                     drag += used
                     return Offset(0f, used)
@@ -170,7 +179,10 @@ fun PlayerDrawer(
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (drag <= 0f) return Velocity.Zero
+                if (drag <= 0f) {
+                    dragging = false
+                    return Velocity.Zero
+                }
                 dismissOnRelease()
                 return available
             }
@@ -223,9 +235,14 @@ fun PlayerDrawer(
                 .then(if (drawerFollowsListScroll) Modifier.nestedScroll(drawerScroll) else Modifier)
                 .pointerInput(height) {
                     detectVerticalDragGestures(
+                        onDragStart = { dragging = true },
                         onDragEnd = dismissOnRelease,
-                        onDragCancel = { drag = 0f },
+                        onDragCancel = {
+                            dragging = false
+                            drag = 0f
+                        },
                     ) { _, delta ->
+                        dragging = true
                         drag = (drag + delta).coerceAtLeast(0f)
                     }
                 }

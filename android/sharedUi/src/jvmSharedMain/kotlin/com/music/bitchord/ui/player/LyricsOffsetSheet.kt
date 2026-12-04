@@ -80,12 +80,15 @@ internal fun LyricsOffsetSheet(
     val offsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     var drag by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
     var height by remember { mutableIntStateOf(0) }
-    val drawerOffset by animateFloatAsState(
+    val settledDrawerOffset by animateFloatAsState(
         targetValue = drag,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "lyricsOffsetDrawerOffset",
     )
+    // Keep touch movement 1:1; the spring is only for returning after release.
+    val drawerOffset = if (dragging) drag else settledDrawerOffset
     val scrimAlpha = if (height > 0) {
         (1f - drawerOffset / height).coerceIn(0f, 1f)
     } else {
@@ -138,15 +141,23 @@ internal fun LyricsOffsetSheet(
                     )
                     .pointerInput(height) {
                         detectVerticalDragGestures(
+                            onDragStart = { dragging = true },
                             onDragEnd = {
+                                dragging = false
                                 if (height > 0 && drag > height * DismissDragFraction) {
                                     onDismiss()
                                 } else {
                                     drag = 0f
                                 }
                             },
-                            onDragCancel = { drag = 0f },
-                        ) { _, delta -> drag = (drag + delta).coerceAtLeast(0f) }
+                            onDragCancel = {
+                                dragging = false
+                                drag = 0f
+                            },
+                        ) { _, delta ->
+                            dragging = true
+                            drag = (drag + delta).coerceAtLeast(0f)
+                        }
                     }
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp)

@@ -177,11 +177,13 @@ fun DacVolumeHud(hazeState: HazeState) {
     val stretch = remember { Animatable(1f) }
     var stretchFromTop by remember { mutableStateOf(false) }
 
-    val fill by animateFloatAsState(
+    val animatedFill by animateFloatAsState(
         targetValue = current,
         animationSpec = spring(dampingRatio = 0.82f, stiffness = 520f),
         label = "fill",
     )
+    // The meter follows the finger directly; the spring remains for external updates.
+    val fill = if (dragging) current else animatedFill
     val width by androidx.compose.animation.core.animateDpAsState(
         targetValue = if (dragging) EXPANDED_WIDTH else COMPACT_WIDTH,
         animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),

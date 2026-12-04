@@ -24,7 +24,7 @@ import java.util.Locale
 
 object LocalMediaRepository {
 
-    private const val TAG = "BitChord"
+    private const val TAG = "Traspotify"
     private const val MIN_LOCAL_MUSIC_DURATION_MS = 30_000L
 
     // `mp4` only ever reaches this list as an audio row — MediaStore files a
@@ -65,7 +65,7 @@ object LocalMediaRepository {
 
     /**
      * Retrieves all songs in the `Music/Traspotify` directory (and the
-     * pre-rename `Music/BitChord` one), combining app downloads with any local
+     * pre-rename `Music/Traspotify` one), combining app downloads with any local
      * audio files present in those folders.
      *
      * The download record is the better source for a title and a credit — it

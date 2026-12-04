@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Proof, for the addons that ask for it, that a request comes from the genuine
- * BitChord app and not a fork, another app or a script.
+ * Traspotify app and not a fork, another app or a script.
  *
  * The client name and User-Agent cannot do this: this app is open source, so
  * anything it sends can be copied. The one thing a copy cannot have is the
@@ -40,24 +40,24 @@ import java.util.concurrent.TimeUnit
  * in the device's secure hardware comes with a certificate chain, rooted at
  * Google, in which Android states the package name and signing certificate of
  * the app that asked for the key, and whether the OS was booted verified. The
- * BitChord auth service checks that chain once and returns a short-lived token
+ * Traspotify auth service checks that chain once and returns a short-lived token
  * bound to the key. Each addon request then carries the token and a signature
  * made with the hardware key, which never leaves the device. A token copied off
  * a phone is therefore useless anywhere else.
  *
  * Opt-in per addon. Nothing is sent unless the addon's manifest declares
  * `bitchordAuth`, or it answers a request with `401` and
- * `WWW-Authenticate: BitChord`. Other addons never see the token. Even when
+ * `WWW-Authenticate: Traspotify`. Other addons never see the token. Even when
  * they do, a proof is bound to one host, so it cannot be replayed to another.
  *
- * Wire format: "Addon auth" in the BitChord addon docs, protocol version 1.
+ * Wire format: "Addon auth" in the Traspotify addon docs, protocol version 1.
  */
 object AddonAuth {
     const val TOKEN_HEADER = "X-BitChord-Token"
     const val PROOF_HEADER = "X-BitChord-Proof"
     private const val PROOF_CONTEXT = "bitchord-addon-proof/v1"
 
-    private const val TAG = "BitChord"
+    private const val TAG = "Traspotify"
     private const val KEYSTORE = "AndroidKeyStore"
     private const val ALIAS_PREFIX = "bitchord_addon_auth_"
 

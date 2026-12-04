@@ -1337,7 +1337,6 @@
     <string name="onboarding_connect_title">連結你的 YouTube 帳號</string>
     <string name="onboarding_connect_body">帶上你的音樂庫、播放清單和合輯，與好友開啟「一起聽」派對。</string>
     <string name="onboarding_sign_in_google">使用 Google 登入</string>
-    <string name="onboarding_skip_sign_in">略過登入</string>
     <string name="onboarding_back">返回</string>
     <string name="wear_os_section">適用於 Wear OS 的 Traspotify</string>
     <string name="wear_os_page_title">Wear OS</string>

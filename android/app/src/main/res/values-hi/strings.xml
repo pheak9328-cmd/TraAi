@@ -1367,7 +1367,6 @@
     <string name="onboarding_connect_title">अपना YouTube खाता कनेक्ट करें</string>
     <string name="onboarding_connect_body">अपनी लाइब्रेरी, प्लेलिस्ट और मिक्स साथ लाएँ, और दोस्तों के साथ साथ सुनें पार्टी शुरू करें।</string>
     <string name="onboarding_sign_in_google">Google से साइन इन करें</string>
-    <string name="onboarding_skip_sign_in">साइन इन छोड़ें</string>
     <string name="onboarding_back">वापस</string>
     <string name="wear_os_section">Wear OS के लिए Traspotify</string>
     <string name="wear_os_page_title">Wear OS</string>

@@ -1,4 +1,21 @@
 .env*
 .db-password
-node_modules
+**/node_modules/
 .vercel
+
+# Gradle and Android build outputs
+.gradle/
+**/.gradle/
+**/build/
+local.properties
+**/local.properties
+.idea/
+**/.idea/
+*.iml
+
+# Local release signing material (the CI debug key is intentionally shared)
+android/keystore.properties
+android/signing.properties
+*.jks
+*.keystore
+!android/ci/debug.keystore

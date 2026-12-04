@@ -1368,7 +1368,6 @@
     <string name="onboarding_connect_title">Connectez votre compte YouTube</string>
     <string name="onboarding_connect_body">Retrouvez votre bibliothèque, vos playlists et vos mix, et lancez une soirée Écoute partagée avec vos amis.</string>
     <string name="onboarding_sign_in_google">Se connecter avec Google</string>
-    <string name="onboarding_skip_sign_in">Passer la connexion</string>
     <string name="onboarding_back">Retour</string>
     <string name="wear_os_section">Traspotify pour Wear OS</string>
     <string name="wear_os_page_title">Wear OS</string>

@@ -180,9 +180,76 @@ fun OnboardingScreen(
                     else -> ConnectPage(
                         onBack = { page = PAGE_NAME },
                         onSignIn = onSignIn,
-                        onSkip = onFinish,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Blocks app access for returning users until a YouTube Music session is connected. */
+@Composable
+fun SignInRequiredScreen(
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // The system back action must not reveal the app underneath this gate.
+    BackHandler(enabled = true) { }
+    val palette = cyclingMeshPalette(ConnectPalettes)
+
+    Box(modifier.fillMaxSize().background(Color.Black)) {
+        MeshGradientBackground(
+            palette = palette,
+            trackKey = PAGE_CONNECT,
+            continuous = true,
+            driftMillis = 6_000,
+            colorFadeMillis = MESH_CYCLE_MILLIS,
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.05f),
+                        0.55f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.45f),
+                    ),
+                ),
+        )
+        Box(
+            Modifier.fillMaxSize().systemBarsPadding(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 520.dp)
+                    .padding(horizontal = 28.dp),
+            ) {
+                Spacer(Modifier.height(48.dp))
+                Title(stringResource(R.string.onboarding_connect_title))
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = stringResource(R.string.onboarding_connect_body),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontSize = 17.sp,
+                    lineHeight = 23.sp,
+                    color = Color.White.copy(alpha = 0.72f),
+                )
+                Spacer(Modifier.weight(1f))
+                PillButton(
+                    label = stringResource(R.string.onboarding_sign_in_google),
+                    onClick = onSignIn,
+                    primary = true,
+                    leading = {
+                        Image(
+                            painter = painterResource(Res.drawable.ic_google_g),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                )
+                Spacer(Modifier.height(20.dp))
             }
         }
     }
@@ -261,7 +328,6 @@ private fun ColumnScope.NamePage(
 private fun ColumnScope.ConnectPage(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
-    onSkip: () -> Unit,
 ) {
     Spacer(Modifier.height(16.dp))
     BackButton(onBack)
@@ -289,12 +355,6 @@ private fun ColumnScope.ConnectPage(
                 modifier = Modifier.size(20.dp),
             )
         },
-    )
-    Spacer(Modifier.height(12.dp))
-    PillButton(
-        label = stringResource(R.string.onboarding_skip_sign_in),
-        onClick = onSkip,
-        primary = false,
     )
     Spacer(Modifier.height(16.dp))
 }

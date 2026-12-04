@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BitChord"
+rootProject.name = "Traspotify"
 include(":shared")
 include(":sharedUi")
 

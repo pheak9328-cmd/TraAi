@@ -1333,7 +1333,6 @@
     <string name="onboarding_connect_title">YouTube hesabınızı bağlayın</string>
     <string name="onboarding_connect_body">Kitaplığınızı, çalma listelerinizi ve miksleri yanınızda taşıyın, arkadaşlarınızla Birlikte Dinle oturumu başlatın.</string>
     <string name="onboarding_sign_in_google">Google ile giriş yap</string>
-    <string name="onboarding_skip_sign_in">Girişi atla</string>
     <string name="onboarding_back">Geri</string>
     <string name="wear_os_section">Wear OS için Traspotify</string>
     <string name="wear_os_page_title">Wear OS</string>

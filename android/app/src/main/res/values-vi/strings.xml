@@ -1284,7 +1284,6 @@
     <string name="onboarding_connect_title">Kết nối tài khoản YouTube của bạn</string>
     <string name="onboarding_connect_body">Mang theo thư viện, danh sách phát và mix của bạn, rồi bắt đầu buổi Nghe cùng nhau với bạn bè.</string>
     <string name="onboarding_sign_in_google">Đăng nhập bằng Google</string>
-    <string name="onboarding_skip_sign_in">Bỏ qua đăng nhập</string>
     <string name="onboarding_back">Quay lại</string>
     <string name="wear_os_section">Traspotify cho Wear OS</string>
     <string name="wear_os_page_title">Wear OS</string>

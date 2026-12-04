@@ -91,6 +91,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.compose.ui.Alignment
@@ -208,6 +209,26 @@ internal fun PlaybackOriginCaption(
 /** How far [PlayerScrubber] draws its times above the slot they are laid out in. */
 internal val SCRUBBER_LABEL_LIFT = 9.dp
 
+/** Estimates the playhead between the player's lower-frequency position reports. */
+internal fun interpolatedPlaybackFraction(
+    positionMs: Long,
+    sampledAtNanos: Long,
+    nowNanos: Long,
+    durationMs: Long,
+    isPlaying: Boolean,
+): Float {
+    if (durationMs <= 0L) return 0f
+    val elapsedMs = if (isPlaying && sampledAtNanos > 0L && nowNanos >= sampledAtNanos) {
+        ((nowNanos - sampledAtNanos) / 1_000_000L).coerceAtMost(MAX_PLAYHEAD_EXTRAPOLATION_MS)
+    } else {
+        0L
+    }
+    return ((positionMs.coerceAtLeast(0L) + elapsedMs).coerceAtMost(durationMs).toFloat() / durationMs)
+        .coerceIn(0f, 1f)
+}
+
+private const val MAX_PLAYHEAD_EXTRAPOLATION_MS = 1_000L
+
 /**
  * The seek bar, with elapsed and remaining either side under it and
  * [centerLabel] — the quality badge — between them.
@@ -217,9 +238,12 @@ internal fun PlayerScrubber(
     /**
      * Where the handle is, read in here so the playhead's tick recomposes the
      * bar and its two times rather than the player the bar sits in.
-     */
+    */
     shown: () -> Float,
+    position: PlaybackPosition,
     durationMs: Long,
+    /** Keep the clock exact while the user's drag or a pending seek owns the bar. */
+    smoothPlayback: Boolean,
     /** A version switch's wait, drawn along the bar — see [ThinSlider.loading]. */
     loading: Boolean,
     /** An analysed Automix handoff, drawn as a travelling sheen. */
@@ -229,7 +253,23 @@ internal fun PlayerScrubber(
     onScrubFinished: () -> Unit,
     centerLabel: @Composable BoxScope.() -> Unit = {},
 ) {
-    val shown = shown()
+    var frameNanos by remember(position) { mutableLongStateOf(System.nanoTime()) }
+    LaunchedEffect(position, smoothPlayback) {
+        if (smoothPlayback) {
+            while (true) withFrameNanos { frameNanos = it }
+        }
+    }
+    val shown = if (smoothPlayback && position.isPlaying != false) {
+        interpolatedPlaybackFraction(
+            positionMs = position.positionMs,
+            sampledAtNanos = position.sampledAtNanos,
+            nowNanos = frameNanos,
+            durationMs = durationMs,
+            isPlaying = true,
+        )
+    } else {
+        shown()
+    }
     val showTotalDuration by PlayerSettings.showTotalDuration.collectAsStateWithLifecycle()
     val totalDuration = durationMs.takeIf { it > 0L }
     // Held as a State and read only inside the bar's draw: the blend republishes

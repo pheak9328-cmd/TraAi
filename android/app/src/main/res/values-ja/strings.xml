@@ -1345,7 +1345,6 @@
     <string name="onboarding_connect_title">YouTubeアカウントを接続</string>
     <string name="onboarding_connect_body">ライブラリ、プレイリスト、ミックスを引き継いで、友だちといっしょに聴くパーティーを始めましょう。</string>
     <string name="onboarding_sign_in_google">Googleでログイン</string>
-    <string name="onboarding_skip_sign_in">ログインをスキップ</string>
     <string name="onboarding_back">戻る</string>
     <string name="wear_os_section">Wear OS 向け Traspotify</string>
     <string name="wear_os_page_title">Wear OS</string>

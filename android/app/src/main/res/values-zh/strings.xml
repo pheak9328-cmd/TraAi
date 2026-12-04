@@ -1338,7 +1338,6 @@
     <string name="onboarding_connect_title">连接你的 YouTube 账号</string>
     <string name="onboarding_connect_body">带上你的音乐库、播放列表和合辑，与好友开启“一起听”派对。</string>
     <string name="onboarding_sign_in_google">使用 Google 登录</string>
-    <string name="onboarding_skip_sign_in">跳过登录</string>
     <string name="onboarding_back">返回</string>
     <string name="wear_os_section">适用于 Wear OS 的 Traspotify</string>
     <string name="wear_os_page_title">Wear OS</string>

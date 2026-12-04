@@ -2284,7 +2284,9 @@ fun NowPlayingScreen(
                     scrubber = {
                         PlayerScrubber(
                             shown = shown,
+                            position = position,
                             durationMs = durationMs,
+                            smoothPlayback = isPlaying && !scrub.scrubbing && scrub.pendingSeek == null,
                             loading = versionAligning || audioVersionSwitching,
                             mixing = mixing && !scrub.scrubbing,
                             transitionWindow = transitionWindow
@@ -2563,7 +2565,9 @@ fun NowPlayingScreen(
                             scrubber = {
                                 PlayerScrubber(
                                     shown = shown,
+                                    position = position,
                                     durationMs = durationMs,
+                                    smoothPlayback = isPlaying && !scrub.scrubbing && scrub.pendingSeek == null,
                                     loading = versionAligning || audioVersionSwitching,
                                     mixing = mixing && !scrub.scrubbing,
                                     transitionWindow = transitionWindow
@@ -4614,7 +4618,9 @@ fun NowPlayingScreen(
                     val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
                     PlayerScrubber(
                         shown = shown,
+                        position = position,
                         durationMs = durationMs,
+                        smoothPlayback = isPlaying && !scrub.scrubbing && scrub.pendingSeek == null,
                         loading = versionSwitching,
                         mixing = mixing && !scrub.scrubbing,
                         // Hidden while scrubbing: the planner is still describing

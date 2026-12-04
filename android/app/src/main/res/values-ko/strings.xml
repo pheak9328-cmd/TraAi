@@ -1209,7 +1209,6 @@
     <string name="onboarding_connect_title">YouTube 계정 연결</string>
     <string name="onboarding_connect_body">라이브러리, 재생목록, 믹스를 가져오고, 친구들과 함께 듣기 파티를 시작하세요.</string>
     <string name="onboarding_sign_in_google">Google로 로그인</string>
-    <string name="onboarding_skip_sign_in">로그인 건너뛰기</string>
     <string name="onboarding_back">뒤로</string>
     <!-- Settings: Traspotify for Wear OS -->
     <string name="wear_os_section">Wear OS용 Traspotify</string>
