@@ -69,7 +69,7 @@
         tools:node="remove" />
 
     <application
-        android:name=".BitChordApplication"
+        android:name=".TraspotifyApplication"
         android:allowBackup="true"
         android:appCategory="audio"
         android:usesCleartextTraffic="false"
@@ -80,7 +80,7 @@
         android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BitChord"
+        android:theme="@style/Theme.Traspotify"
         tools:targetApi="34">
 
         <!--
@@ -139,7 +139,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
-            android:theme="@style/Theme.BitChord">
+            android:theme="@style/Theme.Traspotify">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <!--
@@ -243,7 +243,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
-                    android:scheme="bitchord"
+                    android:scheme="traspotify"
                     android:host="party" />
             </intent-filter>
 
@@ -628,7 +628,7 @@
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data
                     android:host="*"
-                    android:pathPrefix="/bitchord/command"
+                    android:pathPrefix="/traspotify/command"
                     android:scheme="wear" />
             </intent-filter>
             <!-- The watch's player reading a track through the phone. -->
@@ -636,7 +636,7 @@
                 <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
                 <data
                     android:host="*"
-                    android:pathPrefix="/bitchord/stream"
+                    android:pathPrefix="/traspotify/stream"
                     android:scheme="wear" />
             </intent-filter>
         </service>
@@ -778,7 +778,7 @@
         <!-- Where the Cast framework asks how this app wants to cast. -->
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="com.music.bitchord.playback.cast.CastOptionsProvider" />
+            android:value="com.music.traspotify.playback.cast.CastOptionsProvider" />
     </application>
 
 </manifest>

@@ -1,96 +1,70 @@
 # Traspotify Web
 
-The web player and its companion browser extension (a rebranded fork of BitChord Web; internal package and env names keep the `bitchord` prefix). The plan, and the decisions behind it, are in [`docs/web-app-build-prompt.md`](../docs/web-app-build-prompt.md).
+The web workspace contains the Traspotify music player, its companion browser extension, and the shared page-to-extension bridge used by both.
 
-| Package | What it is |
+| Package | Purpose |
 |---|---|
-| `app/` | The site: Vite, React 19, TypeScript, React Router, TanStack Query, Zustand, Tailwind CSS v4 |
-| `extension/` | Manifest V3 extension for Chromium and Firefox, built with WXT |
-| `shared/` | The page ↔ extension bridge contract and client, used by both |
-| `docs/` | `apple-music-dom.md` (the design measurements), `kira-notes.md` (how the reference YouTube web client plays), `youtube-playback.md`, `youtube-signin.md`, `queue-and-player.md`, `lyrics.md`, `spotify-and-discord.md` |
-| `fixtures/` | Real captured responses for parser tests (see its README) |
-| `scripts/` | `capture-fixtures.mjs` |
+| `app/` (`@traspotify/app`) | React/Vite web player and site |
+| `extension/` (`@traspotify/extension`) | Manifest V3 extension for Chromium and Firefox |
+| `shared/` (`@traspotify/shared`) | Bridge protocol and client shared by the app and extension |
+| `docs/`, `fixtures/`, `scripts/` | Implementation notes, parser fixtures, and fixture capture tooling |
 
 ## Setup
 
-Node 22 or newer. pnpm comes through corepack, so nothing needs a global install:
+Use Node.js 22 or newer. Corepack supplies the workspace's pnpm version:
 
 ```bash
-corepack pnpm --dir web install
+corepack pnpm install
 ```
 
 ## Run the site
 
 ```bash
-corepack pnpm --dir web/app dev
+corepack pnpm --filter @traspotify/app dev
 ```
 
-It serves on `http://localhost:5173`, and only there (`strictPort`): the extension trusts that exact origin.
+The Vite server uses `http://localhost:5173`; the extension's development configuration trusts that exact origin.
 
-## Run the extension
+## Run and package the extension
 
-Build both targets:
+Build both Chromium and Firefox targets:
 
 ```bash
-corepack pnpm --dir web/extension build
+corepack pnpm --filter @traspotify/extension build
 ```
 
-- **Chrome, Edge, Brave:** `chrome://extensions` → Developer mode → *Load unpacked* → `web/extension/.output/chrome-mv3`. The id is always `pkddffeebcmhhanjcigilehaeonkkfih`, pinned by the manifest `key` (`extension/dev-key/`), so the site finds it without configuration.
-- **Firefox:** `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on* → `web/extension/.output/firefox-mv3/manifest.json`.
+For local loading, use `extension/.output/chrome-mv3` in Chrome/Edge/Brave's `chrome://extensions` page, or the generated Firefox manifest in `extension/.output/firefox-mv3/manifest.json` through `about:debugging`.
 
-To offer the extension as a download from the site's Extension page, package it:
+Package the extension for the site's download page with:
 
 ```bash
-corepack pnpm --dir web/extension package
+corepack pnpm --filter @traspotify/extension package
 ```
 
-This builds both targets and writes three files to `app/public/downloads/` (git-ignored):
-
-- `bitchord-extension-chrome.zip` and `bitchord-extension-firefox.zip`. Each holds a single folder (`bitchord-extension-<browser>/`), so extracting it in place leaves one folder to load unpacked.
-- `extension.json`, with the version. The site compares it with the installed extension's version and shows **Update** in the sidebar and an update row on the Extension page when the zip is newer. Bump `version` in `extension/package.json` to publish an update.
-
-`VITE_EXTENSION_CHROME_URL`, `VITE_EXTENSION_FIREFOX_URL` and `VITE_EXTENSION_MANIFEST_URL` override those links, for example to point at store listings.
-
-The toolbar icons (`extension/public/icon/`) are rendered from `app/public/favicon.svg` by `corepack pnpm --dir web/extension icons`.
-
-Then open `http://localhost:5173/extension`. It shows "Installed", with the version and the transport: **Direct** on Chromium (`externally_connectable`), **Page relay** on Firefox (content script).
+This writes browser archives and a version manifest into `app/public/downloads/` (generated and git-ignored). `VITE_EXTENSION_CHROME_URL`, `VITE_EXTENSION_FIREFOX_URL`, and `VITE_EXTENSION_MANIFEST_URL` can override the download links.
 
 ## Configuration
 
-| Variable | Where | Default |
+| Variable | Used by | Purpose |
 |---|---|---|
-| `BITCHORD_SITE_ORIGINS` | extension build | `https://bitchord.in,https://bitchord-8bw.pages.dev,http://localhost:5173` (store builds leave out localhost). Comma-separated origins the extension serves; replaces the default |
-| `BITCHORD_STORE_BUILD=1` | extension build | Leaves out the dev `key` for a Chrome Web Store upload |
-| `VITE_EXTENSION_ID_CHROMIUM` | app (`app/.env.local`) | The pinned dev id. Set it for a store-built extension |
-| `VITE_ANDROID_APP_URL` | app | The GitHub releases page |
-| `VITE_PARTY_SERVER_URL` | app (`app/.env.local`, Pages env) | None. The Listen Together server; `vite build` fails without it |
+| `TRASPOTIFY_SITE_ORIGINS` | Extension build | Comma-separated origins allowed to communicate with the extension. By default this includes `https://traspotify.vercel.app`, `https://traspotify-tra-ai-9122.vercel.app`, and the local dev origin (except for store builds). |
+| `TRASPOTIFY_STORE_BUILD=1` | Extension build | Omits the development key and localhost origin for a Chrome Web Store build. |
+| `VITE_EXTENSION_ID_CHROMIUM` | Web app | Overrides the Chromium extension ID for a store build. |
+| `VITE_ANDROID_APP_URL` | Web app | Overrides the Android release-page link. |
+| `VITE_PARTY_SERVER_URL` | Web app build/runtime | Listen Together server URL; configure this for your deployment. |
 
-## Deploy (Vercel)
+The existing Listen Together invite host and server protocols are external dependencies, not web workspace identifiers. Set `VITE_PARTY_SERVER_URL` and Android's `LISTEN_TOGETHER_SERVER` to infrastructure you operate before launching a new deployment. Do not change the existing invite host or wire protocol without updating its server implementation and Android app links together.
 
-| Setting | Value |
-| --- | --- |
-| Root directory | `web` |
-| Framework preset | Vite |
-| Build command | `pnpm build:site` |
-| Output directory | `app/dist` |
-| Environment | `NODE_VERSION=22`, `VITE_PARTY_SERVER_URL` |
+## Deploy
 
-`vercel.json` here rewrites every path to `index.html` (SPA). The extension's default origins are the Traspotify Vercel addresses (`extension/site.config.ts`); `BITCHORD_SITE_ORIGINS` still overrides them at build time.
-
-## Deploy (Cloudflare Pages)
-
-| Setting | Value |
-| --- | --- |
-| Root directory | `web` |
-| Build command | `pnpm build:site` |
-| Output directory | `app/dist` |
-| Environment | `NODE_VERSION=22`, `VITE_PARTY_SERVER_URL` |
-
-`build:site` packages the extension first, so each deploy publishes the zips and `downloads/extension.json` with the version from `web/extension/package.json`. The Extension page polls that file and offers the update when it's newer than the installed one. Bump that version to make an update show.
+For Vercel or Cloudflare Pages, set the root directory to `web`, build with `pnpm build:site`, and publish `app/dist`. Configure `VITE_PARTY_SERVER_URL` in the deployment environment. `build:site` packages the extension before building the site, so the generated archives and manifest are included in the output.
 
 ## Checks
 
 ```bash
-corepack pnpm --dir web -r typecheck
-corepack pnpm --dir web/app build
+corepack pnpm typecheck
+corepack pnpm test
+VITE_PARTY_SERVER_URL="<your-party-server-url>" corepack pnpm --filter @traspotify/app build
 ```
+
+Third-party license, copyright, and upstream attribution notices are retained in the project.

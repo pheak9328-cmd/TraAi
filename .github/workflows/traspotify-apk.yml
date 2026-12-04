@@ -53,7 +53,7 @@ jobs:
       - name: Read app version
         id: ver
         run: |
-          VN=$(grep -oP 'bitchordVersionName"\]\s*=\s*"\K[^"]+' build.gradle.kts)
+          VN=$(grep -oP 'traspotifyVersionName"\]\s*=\s*"\K[^"]+' build.gradle.kts)
           echo "name=$VN" >> "$GITHUB_OUTPUT"
           echo "Building Traspotify v$VN"
       - name: Build installable Traspotify APK

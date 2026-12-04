@@ -73,7 +73,7 @@ for abi in "${ABIS[@]}"; do
         --build_shared_lib --enable_lto \
         `# The official JNI library links OrtSessionOptionsAppendExecutionProvider_Nnapi` \
         `# directly, and ORT only stubs it out on Apple builds; without NNAPI the` \
-        `# runtime would fail to load at all. BitChord never enables the provider.` \
+        `# runtime would fail to load at all. Traspotify never enables the provider.` \
         --use_nnapi \
         --include_ops_by_config "$HERE/required_operators.config" \
         --cmake_extra_defines onnxruntime_BUILD_UNIT_TESTS=OFF

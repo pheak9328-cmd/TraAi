@@ -79,7 +79,8 @@ export function useScrubber() {
   const deck = usePlayer((s) => s.deck);
   const mixing = usePlayer((s) => s.mixing);
   const seek = usePlayer((s) => s.seek);
-  const [dragging, setDragging] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const dragFraction = useRef<number | null>(null);
 
   useEffect(() => {
     const audio = getAudio();
@@ -91,9 +92,11 @@ export function useScrubber() {
       // during a loop mix the element is paused under the decks: the mix's own playhead
       const head = getPlayhead();
       const paused = head?.paused ?? audio.paused;
-      const time = dragging !== null && Number.isFinite(duration) ? dragging * duration : (head?.sec ?? audio.currentTime);
+      const time = dragging && dragFraction.current !== null && Number.isFinite(duration)
+        ? dragFraction.current * duration
+        : (head?.sec ?? audio.currentTime);
       const base = Math.min(1, Math.max(0, duration > 0 ? time / duration : 0));
-      const beat = dragging === null ? getMixBeat() : null;
+      const beat = dragging ? null : getMixBeat();
       const mix = stepPulse(pulse.current, performance.now(), beat, paused);
       element.style.setProperty('--progress', String(base + (1 - base) * mix.cover));
       element.style.opacity = mix.active ? String(mix.alpha) : '';
@@ -103,7 +106,7 @@ export function useScrubber() {
         if (span) span.style.opacity = mix.active ? String(1 - mix.cover) : '';
       }
       if (mixLabel.current) mixLabel.current.style.opacity = mix.active ? String(mix.cover * (0.35 + 0.65 * mix.alpha)) : '0';
-      if (!paused || dragging !== null || mix.active || beat) frame = requestAnimationFrame(draw);
+      if (!paused || dragging || mix.active || beat) frame = requestAnimationFrame(draw);
     };
     draw();
     const onSeeked = () => draw();
@@ -123,19 +126,24 @@ export function useScrubber() {
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
       if (!getAudio()) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      setDragging(fractionAt(e));
+      dragFraction.current = fractionAt(e);
+      setDragging(true);
     },
     onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
-      if (dragging !== null) setDragging(fractionAt(e));
+      if (dragFraction.current !== null) dragFraction.current = fractionAt(e);
     },
     onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
-      if (dragging === null) return;
+      if (dragFraction.current === null) return;
       const audio = getAudio();
       if (audio && Number.isFinite(audio.duration)) seek(fractionAt(e) * audio.duration);
-      setDragging(null);
+      dragFraction.current = null;
+      setDragging(false);
     },
-    onPointerCancel: () => setDragging(null),
+    onPointerCancel: () => {
+      dragFraction.current = null;
+      setDragging(false);
+    },
   };
 
-  return { bar, elapsed, remaining, mixLabel, dragging: dragging !== null, handlers };
+  return { bar, elapsed, remaining, mixLabel, dragging, handlers };
 }

@@ -6,7 +6,7 @@ export type SidePanel = 'up-next' | 'lyrics' | null;
 /** Which frame the app wears: the phone layout or the compact desktop layout. */
 export type LayoutMode = 'phone' | 'desktop';
 
-const LAYOUT_KEY = 'bitchord:layout-mode';
+const LAYOUT_KEY = 'traspotify:layout-mode';
 
 /**
  * The remembered mode, or the one that fits this screen the first time. A
@@ -43,7 +43,7 @@ interface UiState {
   dismissInstallBanner: () => void;
 }
 
-const BANNER_KEY = 'bitchord:install-banner-dismissed';
+const BANNER_KEY = 'traspotify:install-banner-dismissed';
 
 export const useUi = create<UiState>()((set) => ({
   layoutMode: initialLayoutMode(),
