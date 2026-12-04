@@ -1,5 +1,6 @@
 import { Menu } from 'lucide-react';
 import { useUi } from '@/state/ui';
+import { UpdateTrigger } from '@/updates/UpdateTrigger';
 import { LayoutToggle } from './LayoutToggle';
 
 /** In the Phone frame the sidebar folds into this bar and a drawer (report §11). */
@@ -11,7 +12,9 @@ export function MobileTopBar() {
         <Menu size={22} strokeWidth={2} />
       </button>
       <LayoutToggle className="justify-self-center" />
-      <span className="w-11" />
+      <div className="flex w-11 justify-end">
+        <UpdateTrigger variant="topbar" />
+      </div>
     </header>
   );
 }

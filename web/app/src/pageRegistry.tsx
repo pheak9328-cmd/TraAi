@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { matchPath } from 'react-router';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { prefetchPageData } from '@/data/music/queries';
 import {
   AlbumSkeleton,
@@ -39,6 +40,7 @@ export const pages: PageRoute[] = [
   { path: '/settings/listen-together', load: () => import('@/pages/ListenTogetherPage'), skeleton: <PlainSkeleton /> },
   { path: '/invite/:code', load: () => import('@/pages/ListenTogetherPage'), skeleton: <PlainSkeleton /> },
   { path: '/extension', load: () => import('@/pages/ExtensionPage'), skeleton: <PlainSkeleton /> },
+  { path: '/admin', load: () => import('@/pages/AdminUpdatePage'), skeleton: <PlainSkeleton /> },
   { path: '/debug', load: () => import('@/pages/DebugPage'), skeleton: <PlainSkeleton /> },
 ];
 
@@ -47,12 +49,14 @@ export const notFound: PageRoute = { path: '*', load: () => import('@/pages/NotF
 export function pageElement({ load, skeleton }: PageRoute) {
   const Page = lazy(load);
   return (
-    <Suspense fallback={skeleton}>
-      {/* A short compositor-only fade as the page replaces its skeleton. */}
-      <div className="page-in">
-        <Page />
-      </div>
-    </Suspense>
+    <ErrorBoundary>
+      <Suspense fallback={skeleton}>
+        {/* A short compositor-only fade as the page replaces its skeleton. */}
+        <div className="page-in">
+          <Page />
+        </div>
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 

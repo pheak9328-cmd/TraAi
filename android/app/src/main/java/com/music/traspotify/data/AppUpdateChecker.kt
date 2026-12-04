@@ -53,8 +53,13 @@ object AppUpdateChecker {
 
     private const val CACHE_SUBDIR = "updates"
 
-    private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/pheak9328-cmd/TraAi/releases/latest"
+    /**
+     * Admin-controlled update endpoint backed by the Traspotify Admin Dashboard (/admin).
+     * Returns `{ "update": { title, version, message, link } }` when an update is published,
+     * or `{ "update": null }` when Admin has deleted/cleared the update.
+     */
+    private const val ADMIN_UPDATE_URL =
+        "https://traspotify.vercel.app/api/update?platform=android"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -78,26 +83,37 @@ object AppUpdateChecker {
 
     suspend fun check() = withContext(Dispatchers.IO) {
         runCatching {
-            val request = Request.Builder().url(LATEST_RELEASE_URL).build()
+            val request = Request.Builder()
+                .url(ADMIN_UPDATE_URL)
+                .header("Cache-Control", "no-cache")
+                .build()
             val body = Http.client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) null else response.body?.string()
             } ?: return@runCatching
-            val release = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching
-            val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
-            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
-            val asset = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
-            val notes = release["body"]?.jsonPrimitive?.contentOrNull
-            val latest = tag.removePrefix("v")
-            if (isNewer(latest, BuildConfig.VERSION_NAME)) {
-                _available.value = UpdateInfo(
-                    version = latest,
-                    releaseUrl = url,
-                    apkUrl = asset?.url,
-                    apkSha256 = asset?.sha256,
-                    apkSize = asset?.size,
-                    notes = notes,
-                )
+            val root = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching
+            val updateObj = root["update"] as? JsonObject
+            if (updateObj == null) {
+                _available.value = null
+                return@runCatching
             }
+            val link = updateObj["link"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+            val message = updateObj["message"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+            if (link.isEmpty() || message.isEmpty()) {
+                _available.value = null
+                return@runCatching
+            }
+            val title = updateObj["title"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+            val version = updateObj["version"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+            val displayVersion = version.ifBlank { title.ifBlank { "New" } }
+            val directApkUrl = link.takeIf { it.substringBefore('?').endsWith(".apk", ignoreCase = true) }
+            _available.value = UpdateInfo(
+                version = displayVersion,
+                releaseUrl = link,
+                apkUrl = directApkUrl,
+                apkSha256 = null,
+                apkSize = null,
+                notes = message,
+            )
         }
     }
 

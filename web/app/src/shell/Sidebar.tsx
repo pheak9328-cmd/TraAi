@@ -22,6 +22,7 @@ import { useSpotifyPlaylists } from '@/data/spotify/queries';
 import { useExtensionUpdate } from '@/extension/useExtensionUpdate';
 import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
 import { useUi } from '@/state/ui';
+import { UpdateTrigger } from '@/updates/UpdateTrigger';
 import { AccountButton } from './AccountButton';
 
 interface NavItem {
@@ -163,6 +164,7 @@ export function Sidebar() {
           {spotifySignedIn && <SpotifyNav onNavigate={close} />}
         </div>
         <div className="flex flex-col gap-2 pt-3 pr-3 pb-5 pl-5" data-sidebar-pad>
+          <UpdateTrigger variant="sidebar" onOpen={close} />
           <PrefetchNavLink to="/extension" className={item} onClick={close}>
             {/* Chrome's own toolbar glyph for extensions (Material "extension"). */}
             <span className={icon}>
