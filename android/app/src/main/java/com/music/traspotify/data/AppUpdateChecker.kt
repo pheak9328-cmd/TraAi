@@ -21,15 +21,10 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * Traspotify ships as a sideloaded APK off GitHub Releases rather than through
- * a store, so there's nothing to push an update notice on its own — this
- * polls the repo's "latest release" once per launch and compares its tag
- * against the running build.
- *
- * The update itself is also handled here: the release's `.apk` asset is
- * downloaded into the app's cache and handed to the system package installer,
- * so the whole round trip stays inside the app instead of bouncing out to a
- * browser.
+ * Checks the Admin Dashboard's active Android update announcement. A GitHub
+ * release alone is not surfaced to users: Admin must publish an announcement
+ * first. The app only shows a quiet availability indicator; downloading and
+ * handing the APK to Android's installer happen after explicit user action.
  */
 object AppUpdateChecker {
 

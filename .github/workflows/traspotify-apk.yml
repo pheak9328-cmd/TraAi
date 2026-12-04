@@ -1,6 +1,12 @@
 name: Traspotify APK
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the built APK to GitHub Releases (Admin approval)
+        required: true
+        default: false
+        type: boolean
   push:
     branches: [main]
     paths:
@@ -86,10 +92,12 @@ jobs:
         with:
           name: Traspotify-APK
           path: android/out/Traspotify.apk
-      # Version-tagged release: the in-app updater (AppUpdateChecker) reads
-      # repos/pheak9328-cmd/TraAi/releases/latest and compares this tag against
-      # the installed versionName, so the tag MUST be v<major.minor.patch>.
-      - uses: softprops/action-gh-release@v2
+      # Publishing is a separate, explicit Admin action. Normal pushes build
+      # and upload an Actions artifact only. The app additionally requires an
+      # active update announcement from the Admin Dashboard before showing it.
+      - name: Publish versioned GitHub release (manual Admin approval)
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.name }}
           name: Traspotify v${{ steps.ver.outputs.name }}
@@ -98,7 +106,7 @@ jobs:
 
             * Download `Traspotify.apk` below and install (allow "install unknown apps").
             * Uninstall any older Traspotify first if the signature differs.
-            * In-app updates check this release automatically on launch.
+            * Admin must separately publish the update in the Admin Dashboard; the app never prompts or installs automatically.
             * `model_*.onnx` are the Automix weights the app fetches on first use.
           files: |
             android/out/Traspotify.apk

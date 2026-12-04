@@ -20,6 +20,10 @@ cd android
 
 Other app targets are in the `:tv` and `:wearos` Gradle modules. Local signing keys, API keys, and machine-specific SDK paths belong in ignored local configuration files, not in Git.
 
+## APK builds and user updates
+
+Pushes to `main` build an APK artifact for administrators but do not publish a GitHub Release. An administrator must manually run the **Traspotify APK** GitHub Actions workflow with `publish_release` enabled to publish a release. Users are notified only after an administrator separately publishes an update in the site's `/admin` dashboard. The app does not show an automatic popup or install updates silently; users must choose to download and install.
+
 ## Build the web workspace
 
 Use Node.js 22 or newer with Corepack:
