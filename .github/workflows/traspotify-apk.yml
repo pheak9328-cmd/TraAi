@@ -57,11 +57,11 @@ jobs:
           echo "name=$VN" >> "$GITHUB_OUTPUT"
           echo "Building Traspotify v$VN"
       - name: Build installable Traspotify APK
-        run: ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2
+        run: ./gradlew :app:assembleProdRelease --stacktrace --max-workers=2
       - name: Collect APK + Automix models
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/prod/debug/*universal*.apk "out/Traspotify-v${{ steps.ver.outputs.name }}.apk" 2>/dev/null || cp app/build/outputs/apk/prod/debug/*.apk "out/Traspotify-v${{ steps.ver.outputs.name }}.apk"
+          cp app/build/outputs/apk/prod/release/*universal*.apk "out/Traspotify-v${{ steps.ver.outputs.name }}.apk" 2>/dev/null || cp app/build/outputs/apk/prod/release/*.apk "out/Traspotify-v${{ steps.ver.outputs.name }}.apk"
           # Stable name for humans; the updater picks the versioned file above
           # via UPDATE_APK_PREFIX "Traspotify-".
           cp "out/Traspotify-v${{ steps.ver.outputs.name }}.apk" out/Traspotify.apk
@@ -95,7 +95,7 @@ jobs:
           tag_name: v${{ steps.ver.outputs.name }}
           name: Traspotify v${{ steps.ver.outputs.name }}
           body: |
-            **Traspotify v${{ steps.ver.outputs.name }}** — universal Android APK (debug-signed, Android 8.0+).
+            **Traspotify v${{ steps.ver.outputs.name }}** — universal Android Release APK (R8 + Baseline Profile, signed with fixed CI key, Android 8.0+).
 
             * Download `Traspotify.apk` below and install (allow "install unknown apps").
             * Uninstall any older Traspotify first if the signature differs.

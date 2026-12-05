@@ -3041,7 +3041,7 @@ private fun TraspotifyApp(
                         }
                     },
                     modifier = Modifier
-                        .hazeSource(hazeState)
+                        .then(if (reduceDynamicBlur) Modifier else Modifier.hazeSource(hazeState))
                         .then(
                             if (glassActive) {
                                 Modifier
@@ -3940,7 +3940,8 @@ private fun TraspotifyApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
+                val topFadeScrolling = headerListState?.isScrollInProgress == true
+                if (reduceDynamicBlur || !glassActive || !progressiveBlur || topFadeScrolling) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
                         modifier = Modifier

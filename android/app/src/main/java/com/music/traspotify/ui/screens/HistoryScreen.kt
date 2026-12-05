@@ -90,11 +90,26 @@ fun HistoryScreen(
     }
 }
 
-/** Keyed on both, for the reason given at the call site. */
+/**
+ * Keyed by videoId + reverse occurrence count so prepending new plays at the
+ * top keeps every existing row's key stable while remaining crash-proof on
+ * duplicate videoIds.
+ */
 private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexed(
     songs: List<Song>,
     row: @Composable (Int, Song) -> Unit,
-) = items(
-    count = songs.size,
-    key = { "${songs[it].videoId}:$it" },
-) { index -> row(index, songs[index]) }
+) {
+    val keys = Array(songs.size) { "" }
+    val seen = HashMap<String, Int>(songs.size)
+    for (i in songs.lastIndex downTo 0) {
+        val id = songs[i].videoId
+        val occ = seen[id] ?: 0
+        seen[id] = occ + 1
+        keys[i] = "$id#$occ"
+    }
+    items(
+        count = songs.size,
+        key = { keys[it] },
+        contentType = { "song" },
+    ) { index -> row(index, songs[index]) }
+}

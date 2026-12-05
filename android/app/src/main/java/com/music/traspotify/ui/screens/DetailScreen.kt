@@ -13,6 +13,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import com.music.traspotify.ui.components.liquidGlassRim
 import com.music.traspotify.ui.components.continuous
@@ -70,6 +71,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -741,13 +743,14 @@ fun DetailScreen(
                         BoxWithConstraints {
                             val columnWidth = trackColumnWidth(maxWidth)
                             val topSongsState = rememberLazyListState()
+                            val topColumns = remember(top) { top.chunked(SONGS_PER_COLUMN) }
                             LazyRow(
                                 state = topSongsState,
                                 contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
+                                flingBehavior = ScrollableDefaults.flingBehavior(),
                             ) {
-                                items(top.chunked(SONGS_PER_COLUMN)) { column ->
+                                items(topColumns, contentType = { "top_song_col" }) { column ->
                                     Column(Modifier.width(columnWidth)) {
                                         column.forEach { song ->
                                             CompactSongRow(
@@ -772,22 +775,26 @@ fun DetailScreen(
                     val numbered = page.type == BrowseType.ALBUM
                     val isCurrentRow = playingRowMatcher(matches.map { it.value }, currentSong)
                     if (matches.isEmpty() && state.data.isNotEmpty()) {
-                        item(key = "no-matches") {
+                        item(key = "no-matches", contentType = "message") {
                             MessageState(stringResource(R.string.nothing_matches, query))
                         }
                     }
                     itemsIndexed(
                         items = matches,
                         key = { _, entry -> "${entry.index}_${entry.value.videoId}" },
+                        contentType = { _, _ -> "song" },
                     ) { position, entry ->
                         val song = entry.value
-                        val isCurrent = isCurrentRow(song)
-                        SongRow(
-                            song = if (numbered) {
+                        val displaySong = remember(song, numbered, page.thumbnailUrl) {
+                            if (numbered || song.thumbnailUrl != null) {
                                 song
                             } else {
-                                song.copy(thumbnailUrl = song.thumbnailUrl ?: page.thumbnailUrl)
-                            },
+                                song.copy(thumbnailUrl = page.thumbnailUrl)
+                            }
+                        }
+                        val isCurrent = isCurrentRow(song)
+                        SongRow(
+                            song = displaySong,
                             onClick = {
                                 onSongClick(queue, position)
                             },
@@ -1500,9 +1507,11 @@ private fun PageBackground(
     modifier: Modifier = Modifier,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    // Not under a canvas: a still blurred over the foot of a moving clip would
-    // freeze the bottom of the video into the wrong picture.
-    val softenFoot = canvas == null && !reduceDynamicBlur &&
+    val headerVisible by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex == 0 }
+    }
+    // Not under a canvas, not when scrolled past item 0, and skipped when blur is reduced.
+    val softenFoot = headerVisible && canvas == null && !reduceDynamicBlur &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val art = heroUrl ?: page.thumbnailUrl.artworkAt(HEADER_ART_PX)
 
