@@ -72,14 +72,18 @@ export async function fetchCategories(): Promise<CategoryGroup[]> {
 export async function fetchSearch(query: string): Promise<SearchResults> {
   const yt = await getMusicClient();
   const r = mapSearch(await yt.music.search(query));
-  // Khmer-only: every bucket shows Cambodian music only.
+  // Prefer Khmer results when present; fall back to full results so international searches work too.
+  const pick = <T extends MusicItem>(items: T[]): T[] => {
+    const kh = items.filter(isKhmerItem);
+    return kh.length > 0 ? kh : items;
+  };
   return {
-    top: r.top.filter(isKhmerItem),
-    songs: r.songs.filter(isKhmerItem),
-    artists: r.artists.filter(isKhmerItem),
-    albums: r.albums.filter(isKhmerItem),
-    playlists: r.playlists.filter(isKhmerItem),
-    videos: r.videos.filter(isKhmerItem),
+    top: pick(r.top),
+    songs: pick(r.songs),
+    artists: pick(r.artists),
+    albums: pick(r.albums),
+    playlists: pick(r.playlists),
+    videos: pick(r.videos),
   };
 }
 

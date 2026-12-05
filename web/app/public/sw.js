@@ -7,7 +7,7 @@
  * - Always bypasses /api/* and audio/video media streams
  */
 
-const SHELL_CACHE = 'traspotify-shell-v5';
+const SHELL_CACHE = 'traspotify-shell-v6';
 const ASSET_CACHE = 'traspotify-assets-v1';
 const ART_CACHE = 'traspotify-art-v1';
 const MAX_ART_ENTRIES = 150;

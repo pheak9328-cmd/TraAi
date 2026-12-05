@@ -98,7 +98,7 @@ export async function browseAsAndroidMusic(yt: Innertube, browseId: string): Pro
   return response.json();
 }
 
-const YOUTUBE_HOSTS = new Set(['music.youtube.com', 'www.youtube.com', 'youtube.com']);
+const YOUTUBE_HOSTS = new Set(['music.youtube.com', 'www.youtube.com', 'youtube.com', 'jnn-pa.googleapis.com']);
 
 /** Headers a page may send without triggering a CORS preflight. */
 const SAFELISTED = new Set(['accept', 'accept-language', 'content-language']);
@@ -110,6 +110,10 @@ const SAFELISTED = new Set(['accept', 'accept-language', 'content-language']);
  * type, and everything the dropped headers carried (client name and version,
  * visitor data) is also in the body's `context.client`. Origin, Referer and
  * X-Origin are added by the extension's rule.
+ *
+ * When the browser extension is not installed (mobile browsers, Safari, standard
+ * Chrome), requests are transparently proxied through `/api/yt` so browsing,
+ * searching, and playback work out-of-the-box with zero extension required.
  */
 async function simpleRequestFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const request = input instanceof Request ? input : null;
@@ -121,15 +125,31 @@ async function simpleRequestFetch(input: RequestInfo | URL, init?: RequestInit):
 
   const method = init?.method ?? request?.method ?? 'GET';
   const source = new Headers(init?.headers ?? request?.headers);
-  const headers = new Headers();
-  source.forEach((value, key) => {
-    if (SAFELISTED.has(key.toLowerCase())) headers.set(key, value);
-  });
 
   let body: BodyInit | null | undefined = init?.body;
   if (body === undefined && request && method !== 'GET' && method !== 'HEAD') {
     body = await request.text();
   }
+
+  if (!getBridge()) {
+    const proxyHeaders = new Headers();
+    const ct = source.get('content-type');
+    if (ct) proxyHeaders.set('Content-Type', ct);
+    else if (body != null) proxyHeaders.set('Content-Type', 'application/json');
+    const al = source.get('accept-language');
+    if (al) proxyHeaders.set('Accept-Language', al);
+    return fetch(`/api/yt?url=${encodeURIComponent(url.toString())}`, {
+      method,
+      headers: proxyHeaders,
+      body: body ?? null,
+      signal: init?.signal ?? request?.signal ?? null,
+    });
+  }
+
+  const headers = new Headers();
+  source.forEach((value, key) => {
+    if (SAFELISTED.has(key.toLowerCase())) headers.set(key, value);
+  });
   if (body != null) headers.set('Content-Type', 'text/plain;charset=UTF-8');
 
   return fetch(url, {

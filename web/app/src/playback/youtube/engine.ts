@@ -5,6 +5,7 @@ import { Constants, Utils, YT, type Innertube } from 'youtubei.js/web';
 import { timed, trackLog } from '../trackLog';
 import { botguard } from './botguard';
 import { ytAuthSnapshot } from '@/extension/useYtAuth';
+import { getBridge } from '@/extension/bridge';
 import { getInnertube, getSignedInnertube } from './innertube';
 import {
   CLIENT_ATTEMPTS,
@@ -293,6 +294,9 @@ export class YouTubeEngine {
       format_filter: (format) => format.has_video || !format.has_audio,
       url_transformer: (url) => {
         if (pot) url.searchParams.set('pot', pot);
+        if (!getBridge()) {
+          return new URL(`${location.origin}/api/yt?url=${encodeURIComponent(url.toString())}`);
+        }
         return url;
       },
       manifest_options: { include_thumbnails: false },
@@ -328,6 +332,9 @@ export class YouTubeEngine {
       format_filter: (format) => !format.has_video || format.has_audio || (wanted !== null && format.height !== wanted),
       url_transformer: (url) => {
         if (pot) url.searchParams.set('pot', pot);
+        if (!getBridge()) {
+          return new URL(`${location.origin}/api/yt?url=${encodeURIComponent(url.toString())}`);
+        }
         return url;
       },
       manifest_options: { include_thumbnails: false },

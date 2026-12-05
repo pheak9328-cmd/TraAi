@@ -10,6 +10,7 @@
 
 import shaka from 'shaka-player/dist/shaka-player.compiled';
 
+import { getBridge } from '@/extension/bridge';
 import { FormatKeyUtils, type CacheManager, type RequestMetadataManager, isGoogleVideoURL } from 'googlevideo/utils';
 
 import type { SabrFormat } from 'googlevideo/shared-types';
@@ -309,7 +310,11 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
       }
 
 
-      const response = await fetch(uri, init);
+      const targetUri =
+        !getBridge() && isGoogleVideoURL(uri)
+          ? `${location.origin}/api/yt?url=${encodeURIComponent(uri)}`
+          : uri;
+      const response = await fetch(targetUri, init);
       headersReceived(headersToGenericObject(response.headers));
 
       if (requestMetadata && init.method !== 'HEAD' && response.headers.get('content-type') === 'application/vnd.yt-ump') {
