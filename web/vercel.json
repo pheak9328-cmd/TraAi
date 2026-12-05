@@ -35,6 +35,18 @@
   ],
   "rewrites": [
     {
+      "source": "/apk",
+      "destination": "/api/download"
+    },
+    {
+      "source": "/download",
+      "destination": "/download.html"
+    },
+    {
+      "source": "/download/",
+      "destination": "/download.html"
+    },
+    {
       "source": "/privacy",
       "destination": "/privacy.html"
     },
@@ -43,7 +55,7 @@
       "destination": "/privacy.html"
     },
     {
-      "source": "/((?!api/|assets/|downloads/|models/|privacy(?:\\.html|/)?$|sw\\.js|manifest\\.webmanifest|favicon\\.svg).*)",
+      "source": "/((?!api/|assets/|downloads/|models/|apk/?$|download(?:\\.html|/)?$|privacy(?:\\.html|/)?$|sw\\.js|manifest\\.webmanifest|favicon\\.svg).*)",
       "destination": "/index.html"
     }
   ]

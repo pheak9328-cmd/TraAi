@@ -7,7 +7,7 @@
  * - Always bypasses /api/* and audio/video media streams
  */
 
-const SHELL_CACHE = 'traspotify-shell-v4';
+const SHELL_CACHE = 'traspotify-shell-v5';
 const ASSET_CACHE = 'traspotify-assets-v1';
 const ART_CACHE = 'traspotify-art-v1';
 const MAX_ART_ENTRIES = 150;
@@ -63,9 +63,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  // Never intercept API calls (including /api/update), static legal pages, or media streams.
+  // Never intercept API calls (including /api/update & /api/download), static pages, or media streams.
   if (
     url.pathname.startsWith('/api/') ||
+    url.pathname === '/apk' ||
+    url.pathname === '/apk/' ||
+    url.pathname === '/download' ||
+    url.pathname === '/download/' ||
+    url.pathname === '/download.html' ||
     url.pathname === '/privacy' ||
     url.pathname === '/privacy/' ||
     url.pathname === '/privacy.html' ||
