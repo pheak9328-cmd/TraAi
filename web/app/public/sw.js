@@ -7,7 +7,7 @@
  * - Always bypasses /api/* and audio/video media streams
  */
 
-const SHELL_CACHE = 'traspotify-shell-v3';
+const SHELL_CACHE = 'traspotify-shell-v4';
 const ASSET_CACHE = 'traspotify-assets-v1';
 const ART_CACHE = 'traspotify-art-v1';
 const MAX_ART_ENTRIES = 150;
@@ -63,8 +63,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  // Never intercept API calls (including /api/update), admin endpoints, or media streams.
-  if (url.pathname.startsWith('/api/') || isMediaStream(url)) return;
+  // Never intercept API calls (including /api/update), static legal pages, or media streams.
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/privacy' ||
+    url.pathname === '/privacy/' ||
+    url.pathname === '/privacy.html' ||
+    isMediaStream(url)
+  ) {
+    return;
+  }
 
   // 1. Navigation requests: Stale-While-Revalidate against the app shell.
   if (req.mode === 'navigate') {

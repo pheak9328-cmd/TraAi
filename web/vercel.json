@@ -35,7 +35,15 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|downloads/|models/|sw\\.js|manifest\\.webmanifest|favicon\\.svg).*)",
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/((?!api/|assets/|downloads/|models/|privacy(?:\\.html|/)?$|sw\\.js|manifest\\.webmanifest|favicon\\.svg).*)",
       "destination": "/index.html"
     }
   ]
