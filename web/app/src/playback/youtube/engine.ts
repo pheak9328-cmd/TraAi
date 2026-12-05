@@ -6,6 +6,7 @@ import { timed, trackLog } from '../trackLog';
 import { botguard } from './botguard';
 import { ytAuthSnapshot } from '@/extension/useYtAuth';
 import { getBridge } from '@/extension/bridge';
+import { IframeAudioController } from './iframeFallback';
 import { getInnertube, getSignedInnertube } from './innertube';
 import {
   CLIENT_ATTEMPTS,
@@ -87,6 +88,7 @@ export class YouTubeEngine {
   readonly audio: HTMLAudioElement;
   private player: shaka.Player | null = null;
   private adapter: SabrStreamingAdapter | null = null;
+  private iframe: IframeAudioController | null = null;
   private yt: Innertube | null = null;
   private generation = 0;
   private loading = false;
@@ -163,6 +165,27 @@ export class YouTubeEngine {
     const started = performance.now();
     trackLog.i(`loading at ${startSec.toFixed(1)}s`, videoId);
     try {
+      // Without the browser extension, use the official YouTube IFrame Player
+      // directly on the user's browser IP so playback works on mobile & desktop
+      // without hitting datacenter bot-checks or CORS blocks.
+      if (!getBridge()) {
+        this.iframe ??= new IframeAudioController(this.audio);
+        const meta = await this.iframe.load(videoId, startSec, autoplay);
+        this.checkCurrent(generation);
+        trackLog.i(`playing via IFrame in ${Math.round(performance.now() - started)}ms`, videoId);
+        return {
+          videoId,
+          title: meta.title,
+          author: meta.author,
+          durationSec: meta.durationSec,
+          thumbnails: [{ url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`, width: 480, height: 360 }],
+          client: 'WEB',
+          format: 'YouTube Web',
+          stream: { codec: 'AAC', itag: null, bitrateKbps: 128, sampleRateHz: 44100, channels: 2, mode: 'direct' },
+          loudnessDb: null,
+        };
+      }
+
       const player = await this.ensurePlayer();
       this.yt ??= await timed('InnerTube session', videoId, getInnertube);
       void botguard.init().catch((error: unknown) => trackLog.w(`BotGuard init failed: ${String(error)}`, videoId));
@@ -475,6 +498,7 @@ export class YouTubeEngine {
     this.generation++;
     this.current = null;
     this.direct = null;
+    this.iframe?.stop();
     await this.player?.unload();
     this.adapter?.dispose();
     this.adapter = null;

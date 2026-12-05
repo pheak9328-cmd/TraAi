@@ -224,7 +224,7 @@ async function create(fetch: typeof globalThis.fetch = simpleRequestFetch): Prom
     const yt = await Innertube.create({
       cache: new UniversalCache(true),
       fetch,
-      retrieve_player: true,
+      retrieve_player: Boolean(getBridge()),
     });
     const client = yt.session.context.client;
     trackLog.i(
