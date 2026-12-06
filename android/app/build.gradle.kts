@@ -115,7 +115,14 @@ android {
         abi {
             isEnable = true
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86_64")
+            /*
+             * Phone ABIs only. x86_64 is the emulator's, and it was 22 MB of
+             * libonnxruntime/libconscrypt/libffmpeg inside the universal APK
+             * that no phone ever loads — the single biggest thing in the file.
+             * Every arm device since 2017 is arm64-v8a; armeabi-v7a stays for
+             * the 32-bit phones that are still out there.
+             */
+            include("armeabi-v7a", "arm64-v8a")
             isUniversalApk = true
         }
     }
@@ -233,6 +240,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     packaging {
+        /*
+         * The universal APK takes every ABI any dependency ships, and one of
+         * them ships x86 too — so excluding the ABIs from splits alone is not
+         * enough. These two lines are what actually keeps the emulator
+         * libraries out of the file users download.
+         */
+        jniLibs {
+            excludes += setOf("lib/x86/**", "lib/x86_64/**")
+        }
         resources {
             // SMBJ's BouncyCastle and jspecify both ship this descriptor.
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
