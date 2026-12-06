@@ -92,6 +92,8 @@ function minifyHtml(html) {
 /* ------------------------------------------------------------------- runner */
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
+/** Real bytes on the wire, not UTF-16 length (Khmer text is 3 bytes a character). */
+const bytesOf = (text) => Buffer.byteLength(text, 'utf8');
 
 async function gzipSize(text) {
   const { gzipSync } = await import('node:zlib');
@@ -126,17 +128,19 @@ for (const file of files) {
 
   const before = await readFile(file, 'utf8');
   const after = isPage ? minifyHtml(before) : minifyJs(before);
-  if (after.length >= before.length) continue;
+  const bytesBefore = bytesOf(before);
+  const bytesAfter = bytesOf(after);
+  if (bytesAfter >= bytesBefore) continue;
 
   const [gzipBefore, gzipAfter] = await Promise.all([gzipSize(before), gzipSize(after)]);
   await writeFile(file, after);
 
-  savedRaw += before.length - after.length;
+  savedRaw += bytesBefore - bytesAfter;
   savedGzip += gzipBefore - gzipAfter;
 
   if (REPORT) {
     console.log(
-      `  ${name.padEnd(22)} ${kb(before.length).padStart(9)} → ${kb(after.length).padStart(9)}   ` +
+      `  ${name.padEnd(22)} ${kb(bytesBefore).padStart(9)} → ${kb(bytesAfter).padStart(9)}   ` +
         `(gzip ${kb(gzipBefore)} → ${kb(gzipAfter)})`,
     );
   }
