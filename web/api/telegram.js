@@ -300,7 +300,7 @@ async function onMessage(message) {
       chat_id: chatId,
       text: '📲 <b>Traspotify for Android</b>\n\nទាញយក APK ដោយផ្ទាល់ (គ្មាន GitHub, គ្មានការរង់ចាំ):',
       parse_mode: 'HTML',
-      reply_markup: { inline_keyboard: [[{ text: '⬇️ទាញយក APK', url: SITE }]] },
+      reply_markup: { inline_keyboard: [[{ text: '⬇️ ទាញយក APK', url: `${SITE}/download` }]] },
     });
   }
   if (command === '/privacy') {
