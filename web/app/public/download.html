@@ -115,10 +115,11 @@ h1 span{color:#898982}
         <h1>តន្ត្រីរបស់អ្នក<br><span>ទៅជាមួយ Traspotify។</span></h1>
         <p class="lead">ស្តាប់ចម្រៀងគុណភាពខ្ពស់ មាន AutoMix DJ, Equalizer និង Synced Lyrics គ្រប់ពេល។ ទាញយក Traspotify សម្រាប់ Android ដោយផ្ទាល់ ឬប្រើតាមវេបសាយ។</p>
         <div class="buttons">
-          <a class="btn" href="/api/download" id="dl-btn">↓ &nbsp;ទាញយកសម្រាប់ Android</a>
+          <a class="btn" href="/api/download" id="dl-btn" data-abi="arm64">↓ &nbsp;ទាញយកសម្រាប់ Android</a>
           <a class="btn secondary" href="/home">បើកវេបសាយ ↗</a>
         </div>
-        <div class="hint" id="dl-meta">Android 8.0 ឡើងទៅ · v1.10.14 · 83.5 MB · ទាញយកផ្ទាល់</div>
+        <div class="hint" id="dl-meta">Android 8.0 ឡើងទៅ · v1.10.16 · 36 MB · ទាញយកផ្ទាល់</div>
+        <div class="hint" style="margin-top:6px">ទូរស័ព្ទចាស់ (32-bit) ឬដំឡើងមិនបាន? <a href="/api/download?abi=universal" id="dl-universal" style="text-decoration:underline">យក Universal APK</a></div>
       </div>
 
       <div class="art" role="img" aria-label="Traspotify for Android, Wear OS, and Hi-Res Audio">
@@ -212,7 +213,7 @@ h1 span{color:#898982}
 </div>
 
 <script>
-fetch('/api/download?info=1')
+fetch('/api/download?info=1&abi=arm64')
   .then(function(r){ return r.ok ? r.json() : null; })
   .then(function(d){
     if(!d) return;
@@ -221,6 +222,7 @@ fetch('/api/download?info=1')
     if(d.sizeLabel) parts.push(d.sizeLabel);
     parts.push('ទាញយកផ្ទាល់');
     document.getElementById('dl-meta').textContent = parts.join(' · ');
+    if(d.downloadUrl) document.getElementById('dl-btn').href = d.downloadUrl;
   })
   .catch(function(){});
 </script>

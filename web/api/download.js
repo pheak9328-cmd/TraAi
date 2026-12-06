@@ -7,8 +7,13 @@ const APPS = {
     name: 'Traspotify',
     repo: 'pheak9328-cmd/TraAi',
     assetName: 'Traspotify.apk',
-    fallbackVersion: 'v1.10.14',
-    fallbackSizeBytes: 87605041,
+    // Per-ABI splits are roughly a quarter smaller than the universal APK,
+    // because the universal one carries both arm64-v8a and armeabi-v7a native
+    // libraries. Every phone made since ~2017 is arm64, so that is what the
+    // button serves; `?abi=universal` stays reachable for the rest.
+    abiSuffix: { arm64: '_arm64-v8a', armv7: '_armeabi-v7a' },
+    fallbackVersion: 'v1.10.15',
+    fallbackSizeBytes: 54011514,
     fallbackUrl: 'https://github.com/pheak9328-cmd/TraAi/releases/latest/download/Traspotify.apk',
   },
   tracreate: {
@@ -26,7 +31,37 @@ function formatMb(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-async function resolveLatestRelease(appKey) {
+// Our own APK assets only: a release also carries the TV app
+// (TraspotifyTV-…), the watch app and the Automix weights.
+function ours(asset, assetName) {
+  const name = typeof asset?.name === 'string' ? asset.name : '';
+  const lower = name.toLowerCase();
+  if (!lower.endsWith('.apk')) return false;
+  if (lower.includes('tv') || lower.includes('wear')) return false;
+  return name === assetName || lower.startsWith('traspotify-');
+}
+
+function pickApk(assets, app, abi) {
+  const suffix = abi !== 'universal' ? app.abiSuffix?.[abi] : null;
+  if (suffix) {
+    const split = assets.find(
+      (a) => ours(a, app.assetName) && a.name.toLowerCase().includes(suffix),
+    );
+    if (split?.browser_download_url) return split;
+  }
+  const universal = assets.find((a) => a.name === app.assetName);
+  if (universal?.browser_download_url) return universal;
+  // No universal file (older releases only shipped versioned ones): take a
+  // versioned APK with no ABI suffix.
+  return assets.find(
+    (a) =>
+      ours(a, app.assetName) &&
+      !/_arm64-v8a|_armeabi-v7a|x86/i.test(a.name) &&
+      a.browser_download_url,
+  );
+}
+
+async function resolveLatestRelease(appKey, abi = 'arm64') {
   const app = APPS[appKey] || APPS.traspotify;
   const fallback = {
     app: appKey,
@@ -50,9 +85,7 @@ async function resolveLatestRelease(appKey) {
     if (!res.ok) return fallback;
     const data = await res.json();
     const assets = Array.isArray(data.assets) ? data.assets : [];
-    const apk =
-      assets.find((a) => a.name === app.assetName) ||
-      assets.find((a) => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk'));
+    const apk = pickApk(assets, app, abi);
 
     if (!apk || !apk.browser_download_url) return fallback;
 
@@ -82,8 +115,10 @@ export default async function handler(req, res) {
   const rawApp = String(req.query?.app || 'traspotify').toLowerCase();
   const appKey = rawApp === 'tracreate' || rawApp === 'tra-create' ? 'tracreate' : 'traspotify';
   const wantInfo = req.query?.info === '1' || req.query?.info === 'true';
+  const rawAbi = String(req.query?.abi || 'arm64').toLowerCase();
+  const abi = rawAbi === 'universal' || rawAbi === 'armv7' ? rawAbi : 'arm64';
 
-  const info = await resolveLatestRelease(appKey);
+  const info = await resolveLatestRelease(appKey, abi);
 
   if (wantInfo) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -96,7 +131,11 @@ export default async function handler(req, res) {
       sizeBytes: info.sizeBytes,
       sizeLabel: info.sizeLabel,
       publishedAt: info.publishedAt,
-      downloadUrl: `/api/download${appKey === 'tracreate' ? '?app=tracreate' : ''}`,
+      abi,
+      downloadUrl:
+        appKey === 'tracreate'
+          ? '/api/download?app=tracreate'
+          : `/api/download${abi === 'arm64' ? '' : `?abi=${abi}`}`,
     });
   }
 
