@@ -110,7 +110,7 @@ audio{height:34px;max-width:230px}
   <header class="head">
     <div class="eyebrow">ឧបករណ៍</div>
     <h1>បម្លែង <span>MP4</span> ទៅ <span>MP3</span></h1>
-    <p class="lead">ទម្លាក់វីដេអូ MP4, MOV, MKV ឬ WEBM ចូល — ទទួលបានឯកសារសំឡេង MP3 ភ្លាមៗ។ ការបម្លែងធ្វើឡើងក្នុងឧបករណ៍របស់អ្នកផ្ទាល់ (ffmpeg.wasm) ដូច្នេះវីដេអូមិនត្រូវបាន Upload ទៅម៉ាស៊ីនមេណាមួយឡើយ។</p>
+    <p class="lead">ទម្លាក់វីដេអូ MP4, MOV, MKV ឬ WEBM ចូល — ទទួលបានឯកសារសំឡេង <b>MP3</b> ឬ <b>Voice (OGG/Opus)</b> ភ្លាមៗ។ ការបម្លែងធ្វើឡើងក្នុងឧបករណ៍របស់អ្នកផ្ទាល់ (ffmpeg.wasm) ដូច្នេះវីដេអូមិនត្រូវបាន Upload ទៅម៉ាស៊ីនមេណាមួយឡើយ។</p>
   </header>
 
   <section class="tool">
@@ -127,7 +127,11 @@ audio{height:34px;max-width:230px}
     </div>
 
     <div class="settings">
-      <div class="seg" id="bitrate" role="group" aria-label="គុណភាព MP3">
+      <div class="seg" id="format" role="group" aria-label="ទម្រង់ឯកសារចេញ">
+        <button type="button" data-fmt="mp3" class="on">MP3</button>
+        <button type="button" data-fmt="ogg">🎙️ Voice (OGG)</button>
+      </div>
+      <div class="seg" id="bitrate" role="group" aria-label="គុណភាពសំឡេង">
         <button type="button" data-br="128">128 kbps</button>
         <button type="button" data-br="192" class="on">192 kbps</button>
         <button type="button" data-br="320">320 kbps</button>
@@ -172,9 +176,11 @@ audio{height:34px;max-width:230px}
   var stateEl = document.getElementById('state');
   var stateText = document.getElementById('stateText');
   var bitrateGroup = document.getElementById('bitrate');
+  var formatGroup = document.getElementById('format');
   var stereoBox = document.getElementById('stereo');
 
   var bitrate = '192';
+  var format = 'mp3';
   var ffmpeg = null;
   var loading = null;
   var running = false;
@@ -269,7 +275,7 @@ audio{height:34px;max-width:230px}
     bar.style.width = Math.max(0, Math.min(1, ratio)) * 100 + '%';
   }
 
-  function addActions(job, blob) {
+  function addActions(job, blob, ext) {
     var row = job.el.querySelector('.row');
     row.innerHTML = '';
     var url = URL.createObjectURL(blob);
@@ -284,8 +290,8 @@ audio{height:34px;max-width:230px}
     var save = document.createElement('a');
     save.className = 'mini primary';
     save.href = url;
-    save.download = baseName(job.file.name) + '.mp3';
-    save.textContent = '⬇︎ ទាញយក MP3';
+    save.download = baseName(job.file.name) + ext;
+    save.textContent = ext === '.ogg' ? '⬇︎ ទាញយក Voice (OGG)' : '⬇︎ ទាញយក MP3';
     row.appendChild(save);
   }
 
@@ -298,8 +304,10 @@ audio{height:34px;max-width:230px}
   }
 
   function convert(job) {
+    var jobFormat = format;
+    var ext = jobFormat === 'ogg' ? '.ogg' : '.mp3';
     var inputName = 'in' + counter + '_' + job.file.name.replace(/[^\w.\-]+/g, '_');
-    var outputName = 'out' + counter + '_' + baseName(job.file.name) + '.mp3';
+    var outputName = 'out' + counter + '_' + baseName(job.file.name) + ext;
     var progressHandler = null;
 
     job.status = 'working';
@@ -313,19 +321,25 @@ audio{height:34px;max-width:230px}
       };
       ffmpeg.on('progress', progressHandler);
 
-      var args = ['-i', inputName, '-vn', '-acodec', 'libmp3lame', '-b:a', bitrate + 'k'];
-      if (stereoBox.checked) args = args.concat(['-ar', '44100', '-ac', '2']);
-      args.push(outputName);
+      var args;
+      if (jobFormat === 'ogg') {
+        // Telegram voice notes are OGG/Opus, mono — this is the "voice" output.
+        args = ['-i', inputName, '-vn', '-acodec', 'libopus', '-b:a', '64k', '-ar', '48000', '-ac', '1', outputName];
+      } else {
+        args = ['-i', inputName, '-vn', '-acodec', 'libmp3lame', '-b:a', bitrate + 'k'];
+        if (stereoBox.checked) args = args.concat(['-ar', '44100', '-ac', '2']);
+        args.push(outputName);
+      }
 
       return ffmpeg.exec(args);
     }).then(function () {
       return ffmpeg.readFile(outputName);
     }).then(function (data) {
-      var blob = new Blob([data.buffer], { type: 'audio/mpeg' });
+      var blob = new Blob([data.buffer], { type: jobFormat === 'ogg' ? 'audio/ogg' : 'audio/mpeg' });
       job.status = 'done';
       setProgress(job, 1);
       setPill(job, 'រួចរាល់ · ' + humanSize(blob.size), 'ok');
-      addActions(job, blob);
+      addActions(job, blob, ext);
       cleanup(inputName, outputName);
     }).catch(function (error) {
       console.error(error);
@@ -410,6 +424,15 @@ audio{height:34px;max-width:230px}
   });
   drop.addEventListener('drop', function (event) {
     if (event.dataTransfer && event.dataTransfer.files) accept(event.dataTransfer.files);
+  });
+
+  formatGroup.addEventListener('click', function (event) {
+    var button = event.target.closest('button[data-fmt]');
+    if (!button) return;
+    format = button.getAttribute('data-fmt');
+    Array.prototype.forEach.call(formatGroup.querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b === button);
+    });
   });
 
   bitrateGroup.addEventListener('click', function (event) {
