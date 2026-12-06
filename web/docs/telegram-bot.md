@@ -2,6 +2,15 @@
 
 Bot តេឡេក្រាមសម្រាប់ Traspotify៖ អ្នកប្រើវាយ **ឈ្មោះបទ** → bot បង្ហាញ **៥ បទ** → ពេលរើសបទមួយ **បញ្ជីទាំង ៥ លុបចេញវិញ** → បទដែលរើសផ្ញើមកវិញជាមួយប៊ូតុង **ចាក់ / ទាញយកពី Traspotify**។
 
+## ✅ ស្ថានភាព Live
+
+| ធាតុ | តម្លៃ |
+| --- | --- |
+| Bot | **@Traspotifybot** — https://t.me/Traspotifybot |
+| Webhook | `https://traspotify.vercel.app/api/telegram` (secret token បានកំណត់) |
+| API | `https://traspotify.vercel.app/api/song` |
+| Env នៅ Vercel | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` |
+
 Bot មិនផ្ទុកតន្ត្រីដោយខ្លួនឯងទេ — វាហៅ **Traspotify Track API** (`/api/song`) ដែលជាប្រព័ន្ធរបស់ Traspotify ដើម្បីស្វែងរក និងផ្តល់បទ។
 
 ---
