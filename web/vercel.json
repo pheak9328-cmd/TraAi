@@ -19,6 +19,15 @@
       ]
     },
     {
+      "source": "/ffmpeg/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/sw.js",
       "headers": [
         {
@@ -76,7 +85,15 @@
       "destination": "/privacy.html"
     },
     {
-      "source": "/((?!api/|assets/|downloads/|models/|apk/?$|download(?:\\.html|/)?$|privacy(?:\\.html|/)?$|sw\\.js|manifest\\.webmanifest|favicon\\.svg).*)",
+      "source": "/convert",
+      "destination": "/convert.html"
+    },
+    {
+      "source": "/convert/",
+      "destination": "/convert.html"
+    },
+    {
+      "source": "/((?!api/|assets/|downloads/|models/|apk/?$|download(?:\\.html|/)?$|privacy(?:\\.html|/)?$|convert(?:\\.html|/)?$|sw\\.js|manifest\\.webmanifest|favicon\\.svg).*)",
       "destination": "/index.html"
     }
   ],

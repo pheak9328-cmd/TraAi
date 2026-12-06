@@ -1,0 +1,5 @@
+ffmpeg.wasm (© Jerome Wu, MIT) and the FFmpeg core (© FFmpeg developers, LGPL/GPL).
+Files here are the unmodified UMD builds of:
+  - @ffmpeg/ffmpeg 0.12.15  (MIT)
+  - @ffmpeg/core   0.12.10  (GPL-3.0 build of FFmpeg)
+Source: https://github.com/ffmpegwasm/ffmpeg.wasm

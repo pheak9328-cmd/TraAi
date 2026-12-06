@@ -7,7 +7,7 @@
  * - Always bypasses /api/* and audio/video media streams
  */
 
-const SHELL_CACHE = 'traspotify-shell-v7';
+const SHELL_CACHE = 'traspotify-shell-v8';
 const ASSET_CACHE = 'traspotify-assets-v1';
 const ART_CACHE = 'traspotify-art-v1';
 const MAX_ART_ENTRIES = 150;
@@ -74,6 +74,9 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/privacy' ||
     url.pathname === '/privacy/' ||
     url.pathname === '/privacy.html' ||
+    url.pathname === '/convert' ||
+    url.pathname === '/convert/' ||
+    url.pathname === '/convert.html' ||
     isMediaStream(url)
   ) {
     return;

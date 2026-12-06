@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f9f9f7">
+<title>Traspotify — បម្លែង MP4 ទៅ MP3</title>
+<meta name="description" content="បម្លែងវីដេអូ MP4, MOV, MKV, WEBM ទៅជាឯកសារសំឡេង MP3 ដោយផ្ទាល់ក្នុងកម្មវិធីរុករក — ឯកសារមិនចេញពីឧបករណ៍របស់អ្នកទេ។">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#f9f9f7;color:#222;font:16px/1.8 system-ui,-apple-system,'Noto Sans Khmer',sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+.wrap{max-width:1100px;margin:auto;padding:0 24px}
+
+.nav{height:80px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:22px;font-weight:750;letter-spacing:-.8px;color:#161616}
+.brand-dot{width:30px;height:30px;border-radius:9px;background:#161616;display:grid;place-items:center}
+.navlinks{display:flex;gap:28px;align-items:center;font-size:14px;color:#555}
+.navlinks a:hover{color:#000}
+.navbutton{border:1px solid #ddd;border-radius:100px;padding:8px 17px;background:#fff;color:#222;transition:border-color .15s}
+.navbutton:hover{border-color:#999}
+
+.head{padding:64px 0 34px;max-width:720px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;color:#76766f;text-transform:uppercase}
+.eyebrow:before{content:'●';font-size:9px;color:#70a880;margin-right:8px}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.3;letter-spacing:-1.8px;margin:18px 0;color:#161616;font-weight:800}
+h1 span{color:#898982}
+.lead{font-size:16.5px;color:#70706c;margin:0}
+
+.tool{background:#fff;border:1px solid #ecece8;border-radius:26px;padding:26px;margin:26px 0 0}
+.drop{border:2px dashed #e0e0da;border-radius:20px;padding:46px 24px;text-align:center;transition:border-color .18s,background .18s;cursor:pointer}
+.drop:hover,.drop.hot{border-color:#161616;background:#fafaf7}
+.drop-icon{width:56px;height:56px;margin:0 auto 16px;border-radius:18px;background:#f2f3ef;display:grid;place-items:center}
+.drop h3{margin:0 0 6px;font-size:17px;color:#161616}
+.drop p{margin:0;color:#8a8a84;font-size:13.5px}
+.drop .pick{margin-top:18px;display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:100px;background:#202020;color:#fff;font-size:13.5px;font-weight:650;border:0;cursor:pointer}
+.drop .pick:hover{background:#000}
+
+.settings{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:18px}
+.seg{display:inline-flex;background:#f3f4f1;border-radius:100px;padding:4px}
+.seg button{border:0;background:transparent;border-radius:100px;padding:8px 16px;font-size:13px;color:#6c6c66;cursor:pointer;transition:background .15s,color .15s}
+.seg button.on{background:#fff;color:#161616;box-shadow:0 1px 4px #17171712;font-weight:650}
+.toggle{display:inline-flex;align-items:center;gap:9px;font-size:13px;color:#6c6c66;cursor:pointer;user-select:none}
+.toggle input{width:16px;height:16px;accent-color:#202020}
+
+.queue{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px}
+.item{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;background:#fcfcfa;border:1px solid #eeece7;border-radius:16px;padding:14px 16px}
+.item .name{font-size:14px;color:#161616;font-weight:600;word-break:break-all}
+.item .meta{font-size:12.5px;color:#93938d;margin-top:3px}
+.item .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bar{height:4px;border-radius:100px;background:#eeeeea;overflow:hidden;margin-top:9px}
+.bar i{display:block;height:100%;width:0;background:#202020;border-radius:100px;transition:width .25s}
+.pill{font-size:11.5px;padding:4px 10px;border-radius:100px;background:#f1f2ee;color:#6f6f69;white-space:nowrap}
+.pill.ok{background:#eaf3ec;color:#3f7a51}
+.pill.err{background:#fbeceb;color:#a4473f}
+.mini{border:1px solid #dedddb;background:#fff;color:#333;border-radius:100px;padding:7px 15px;font-size:12.5px;cursor:pointer}
+.mini:hover{border-color:#aaa}
+.mini.primary{background:#202020;border-color:#202020;color:#fff}
+.mini.primary:hover{background:#000}
+audio{height:34px;max-width:230px}
+
+.state{display:none;align-items:center;gap:10px;margin-top:18px;font-size:13px;color:#6f6f69}
+.state.show{display:flex}
+.spinner{width:15px;height:15px;border:2px solid #dcdcd6;border-top-color:#202020;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:34px 0 70px}
+.note{background:#fff;border:1px solid #ecece8;border-radius:20px;padding:22px}
+.note .number{width:32px;height:32px;background:#f3f4f1;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px}
+.note h3{font-size:15px;margin:18px 0 6px;color:#161616}
+.note p{font-size:13.5px;color:#7c7c76;margin:0}
+.notice{background:#f0f1ed;border-radius:16px;padding:16px 20px;color:#686963;font-size:13px;margin-bottom:16px}
+.notice strong{color:#333}
+
+.bottom{display:flex;justify-content:space-between;align-items:center;padding:26px 0 36px;border-top:1px solid #e8e8e4;font-size:13px;color:#92928c;flex-wrap:wrap;gap:14px}
+.bottom-links{display:flex;gap:20px;align-items:center}
+.bottom a{color:#555}
+.bottom a:hover{color:#000}
+
+@media(max-width:700px){
+  .nav{height:70px}
+  .navlinks{gap:12px}
+  .navlinks a.hide-sm{display:none}
+  .head{padding:38px 0 24px}
+  .tool{padding:18px;border-radius:20px}
+  .drop{padding:34px 16px}
+  .notes{grid-template-columns:1fr}
+  .item{grid-template-columns:1fr}
+  .item .row{justify-content:flex-start}
+  audio{max-width:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav">
+    <a class="brand" href="/home">
+      <span class="brand-dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+      Traspotify
+    </a>
+    <div class="navlinks">
+      <a class="hide-sm" href="/download">ទាញយក App</a>
+      <a class="navbutton" href="/home">បើកកម្មវិធី</a>
+    </div>
+  </nav>
+
+  <header class="head">
+    <div class="eyebrow">ឧបករណ៍</div>
+    <h1>បម្លែង <span>MP4</span> ទៅ <span>MP3</span></h1>
+    <p class="lead">ទម្លាក់វីដេអូ MP4, MOV, MKV ឬ WEBM ចូល — ទទួលបានឯកសារសំឡេង MP3 ភ្លាមៗ។ ការបម្លែងធ្វើឡើងក្នុងឧបករណ៍របស់អ្នកផ្ទាល់ (ffmpeg.wasm) ដូច្នេះវីដេអូមិនត្រូវបាន Upload ទៅម៉ាស៊ីនមេណាមួយឡើយ។</p>
+  </header>
+
+  <section class="tool">
+    <div class="drop" id="drop">
+      <div class="drop-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#202020" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+        </svg>
+      </div>
+      <h3>ទម្លាក់ឯកសារវីដេអូនៅទីនេះ</h3>
+      <p>MP4 · MOV · MKV · WEBM · AVI · M4A · WAV · FLAC — រហូតដល់ ១ ជីកាបៃ ក្នុងមួយឯកសារ</p>
+      <button class="pick" id="pick" type="button">ជ្រើសរើសឯកសារ</button>
+      <input type="file" id="file" accept="video/*,audio/*,.mp4,.mov,.mkv,.webm,.avi,.m4v,.m4a,.wav,.flac,.ogg,.aac" multiple hidden>
+    </div>
+
+    <div class="settings">
+      <div class="seg" id="bitrate" role="group" aria-label="គុណភាព MP3">
+        <button type="button" data-br="128">128 kbps</button>
+        <button type="button" data-br="192" class="on">192 kbps</button>
+        <button type="button" data-br="320">320 kbps</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="stereo" checked> រក្សាសំឡេងស្តេរ៉េអូ (44.1 kHz)</label>
+    </div>
+
+    <div class="state" id="state"><span class="spinner"></span><span id="stateText">កំពុងរៀបចំ…</span></div>
+    <ul class="queue" id="queue"></ul>
+  </section>
+
+  <section class="notes">
+    <div class="note"><div class="number">1</div><h3>១០០% ក្នុងឧបករណ៍</h3><p>វីដេអូមិនចេញពីទូរស័ព្ទ ឬកុំព្យូទ័ររបស់អ្នកទេ — គ្មាន Upload គ្មានរង់ចាំ។</p></div>
+    <div class="note"><div class="number">2</div><h3>គុណភាពតាមចិត្ត</h3><p>ជ្រើស 128, 192 ឬ 320 kbps សម្រាប់តុល្យភាពរវាងទំហំ និងគុណភាពសំឡេង។</p></div>
+    <div class="note"><div class="number">3</div><h3>ច្រើនឯកសារក្នុងពេលតែមួយ</h3><p>បម្លែងមួយ ឬច្រើនឯកសារបាន — លទ្ធផលនឹងបង្ហាញជាបញ្ជីឱ្យទាញយកម្ដងមួយ។</p></div>
+  </section>
+
+  <div class="notice">
+    <strong>ចំណាំ៖</strong> ឧបករណ៍នេះបម្លែងឯកសារ <em>ដែលអ្នកមាន</em> ប៉ុណ្ណោះ។ សូមកុំប្រើវាដើម្បីចម្លងខ្លឹមសារដែលអ្នកគ្មានសិទ្ធិ។
+  </div>
+
+  <footer class="bottom">
+    <span>© <span id="year">2025</span> Traspotify</span>
+    <div class="bottom-links">
+      <a href="/download">ទាញយក</a>
+      <a href="/privacy">ឯកជនភាព</a>
+      <a href="/api/song">API</a>
+    </div>
+  </footer>
+</div>
+
+<script src="/ffmpeg/ffmpeg.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var CORE_BASE = '/ffmpeg';
+  var drop = document.getElementById('drop');
+  var input = document.getElementById('file');
+  var pick = document.getElementById('pick');
+  var queue = document.getElementById('queue');
+  var stateEl = document.getElementById('state');
+  var stateText = document.getElementById('stateText');
+  var bitrateGroup = document.getElementById('bitrate');
+  var stereoBox = document.getElementById('stereo');
+
+  var bitrate = '192';
+  var ffmpeg = null;
+  var loading = null;
+  var running = false;
+  var jobs = [];
+  var counter = 0;
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  function setState(text) {
+    if (!text) {
+      stateEl.classList.remove('show');
+      return;
+    }
+    stateText.textContent = text;
+    stateEl.classList.add('show');
+  }
+
+  function loadEngine() {
+    if (ffmpeg && ffmpeg.loaded) return Promise.resolve(ffmpeg);
+    if (loading) return loading;
+
+    if (typeof FFmpegWASM === 'undefined') {
+      return Promise.reject(new Error('ម៉ាស៊ីនបម្លែងមិនអាចផ្ទុកបានទេ — សូមផ្ទុកទំព័រឡើងវិញ'));
+    }
+
+    setState('កំពុងទាញយកម៉ាស៊ីនបម្លែង (~32 MB លើកដំបូងតែប៉ុណ្ណោះ)…');
+    loading = Promise.resolve().then(function () {
+      var instance = new FFmpegWASM.FFmpeg();
+      instance.on('log', function (e) {
+        if (e && e.message && /error/i.test(e.message)) console.warn('[ffmpeg]', e.message);
+      });
+      // Same-origin core & worker: no CDN, no CORS, no cross-origin Worker.
+      return instance.load({
+        coreURL: CORE_BASE + '/ffmpeg-core.js',
+        wasmURL: CORE_BASE + '/ffmpeg-core.wasm',
+        classWorkerURL: CORE_BASE + '/814.ffmpeg.js'
+      }).then(function () {
+        ffmpeg = instance;
+        setState(null);
+        return instance;
+      });
+    }).catch(function (error) {
+      loading = null;
+      setState(null);
+      throw error;
+    });
+    return loading;
+  }
+
+  function humanSize(bytes) {
+    if (!bytes) return '';
+    var mb = bytes / (1024 * 1024);
+    return mb >= 1 ? mb.toFixed(1) + ' MB' : Math.round(bytes / 1024) + ' KB';
+  }
+
+  function baseName(name) {
+    var clean = name.replace(/\.[^.]+$/, '');
+    return clean.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 70) || 'audio';
+  }
+
+  function addJob(file) {
+    var id = 'job' + (++counter);
+    var li = document.createElement('li');
+    li.className = 'item';
+    li.id = id;
+    li.innerHTML =
+      '<div>' +
+        '<div class="name"></div>' +
+        '<div class="meta"></div>' +
+        '<div class="bar"><i></i></div>' +
+      '</div>' +
+      '<div class="row"><span class="pill">រង់ចាំ</span></div>';
+    li.querySelector('.name').textContent = file.name;
+    li.querySelector('.meta').textContent = humanSize(file.size) + ' · ' + (file.type || 'ឯកសារ');
+    queue.appendChild(li);
+
+    var job = { id: id, file: file, el: li, status: 'queued', url: null };
+    jobs.push(job);
+    return job;
+  }
+
+  function setPill(job, text, cls) {
+    var pill = job.el.querySelector('.pill');
+    pill.textContent = text;
+    pill.className = 'pill' + (cls ? ' ' + cls : '');
+  }
+
+  function setProgress(job, ratio) {
+    var bar = job.el.querySelector('.bar i');
+    bar.style.width = Math.max(0, Math.min(1, ratio)) * 100 + '%';
+  }
+
+  function addActions(job, blob) {
+    var row = job.el.querySelector('.row');
+    row.innerHTML = '';
+    var url = URL.createObjectURL(blob);
+    job.url = url;
+
+    var audio = document.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'none';
+    audio.src = url;
+    row.appendChild(audio);
+
+    var save = document.createElement('a');
+    save.className = 'mini primary';
+    save.href = url;
+    save.download = baseName(job.file.name) + '.mp3';
+    save.textContent = '⬇︎ ទាញយក MP3';
+    row.appendChild(save);
+  }
+
+  function fail(job, message) {
+    job.status = 'error';
+    setPill(job, 'បរាជ័យ', 'err');
+    var meta = job.el.querySelector('.meta');
+    meta.textContent = message || 'មិនអាចបម្លែងឯកសារនេះបានទេ';
+    meta.style.color = '#a4473f';
+  }
+
+  function convert(job) {
+    var inputName = 'in' + counter + '_' + job.file.name.replace(/[^\w.\-]+/g, '_');
+    var outputName = 'out' + counter + '_' + baseName(job.file.name) + '.mp3';
+    var progressHandler = null;
+
+    job.status = 'working';
+    setPill(job, 'កំពុងបម្លែង…', '');
+
+    return job.file.arrayBuffer().then(function (buffer) {
+      return ffmpeg.writeFile(inputName, new Uint8Array(buffer));
+    }).then(function () {
+      progressHandler = function (event) {
+        if (event && typeof event.progress === 'number') setProgress(job, event.progress);
+      };
+      ffmpeg.on('progress', progressHandler);
+
+      var args = ['-i', inputName, '-vn', '-acodec', 'libmp3lame', '-b:a', bitrate + 'k'];
+      if (stereoBox.checked) args = args.concat(['-ar', '44100', '-ac', '2']);
+      args.push(outputName);
+
+      return ffmpeg.exec(args);
+    }).then(function () {
+      return ffmpeg.readFile(outputName);
+    }).then(function (data) {
+      var blob = new Blob([data.buffer], { type: 'audio/mpeg' });
+      job.status = 'done';
+      setProgress(job, 1);
+      setPill(job, 'រួចរាល់ · ' + humanSize(blob.size), 'ok');
+      addActions(job, blob);
+      cleanup(inputName, outputName);
+    }).catch(function (error) {
+      console.error(error);
+      fail(job, 'មិនអាចបម្លែងបានទេ — សូមពិនិត្យថាឯកសារជាវីដេអូ/សំឡេងពិត');
+      cleanup(inputName, outputName);
+    }).then(function () {
+      if (progressHandler) ffmpeg.off('progress', progressHandler);
+    });
+  }
+
+  function cleanup() {
+    for (var i = 0; i < arguments.length; i++) {
+      (function (name) {
+        try {
+          ffmpeg.deleteFile(name);
+        } catch (e) {
+          /* already gone */
+        }
+      })(arguments[i]);
+    }
+  }
+
+  function pump() {
+    if (running) return;
+    var next = jobs.find(function (job) { return job.status === 'queued'; });
+    if (!next) return;
+
+    running = true;
+    loadEngine()
+      .then(function () { return convert(next); })
+      .then(function () {
+        running = false;
+        pump();
+      })
+      .catch(function (error) {
+        console.error(error);
+        fail(next, 'ម៉ាស៊ីនបម្លែងមិនអាចផ្ទុកបានទេ — សូមព្យាយាមម្ដងទៀត');
+        running = false;
+        pump();
+      });
+  }
+
+  function accept(files) {
+    var added = 0;
+    for (var i = 0; i < files.length; i++) {
+      var file = files[i];
+      if (!file || !file.size) continue;
+      if (file.size > 1024 * 1024 * 1024) {
+        alert('ឯកសារ "' + file.name + '" ធំជាង ១ ជីកាបៃ — សូមប្រើឯកសារតូចជាងនេះ។');
+        continue;
+      }
+      addJob(file);
+      added++;
+    }
+    if (added) pump();
+  }
+
+  pick.addEventListener('click', function (event) {
+    event.stopPropagation();
+    input.click();
+  });
+  drop.addEventListener('click', function (event) {
+    if (event.target.closest('a,button') && event.target !== input) return;
+    input.click();
+  });
+  input.addEventListener('change', function () {
+    accept(input.files);
+    input.value = '';
+  });
+
+  ['dragenter', 'dragover'].forEach(function (type) {
+    drop.addEventListener(type, function (event) {
+      event.preventDefault();
+      drop.classList.add('hot');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (type) {
+    drop.addEventListener(type, function (event) {
+      event.preventDefault();
+      drop.classList.remove('hot');
+    });
+  });
+  drop.addEventListener('drop', function (event) {
+    if (event.dataTransfer && event.dataTransfer.files) accept(event.dataTransfer.files);
+  });
+
+  bitrateGroup.addEventListener('click', function (event) {
+    var button = event.target.closest('button[data-br]');
+    if (!button) return;
+    bitrate = button.getAttribute('data-br');
+    Array.prototype.forEach.call(bitrateGroup.querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b === button);
+    });
+  });
+
+  window.addEventListener('beforeunload', function () {
+    jobs.forEach(function (job) {
+      if (job.url) URL.revokeObjectURL(job.url);
+    });
+  });
+})();
+</script>
+</body>
+</html>
