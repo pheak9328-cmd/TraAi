@@ -17,6 +17,10 @@
  * - Catalogue lookups talk to YouTube Music's public InnerTube endpoint the
  *   same way the web player does, from the server, so no browser extension and
  *   no user session are involved.
+ * - When YOUTUBE_API_KEY is set, search uses the official YouTube Data API v3
+ *   (search.list + videos.list) instead, and falls back to InnerTube whenever
+ *   the key is missing, over quota, or rejected. The Data API returns metadata
+ *   only — it has no audio endpoint, by design.
  * - `mode=file` never extracts audio from YouTube. It only serves files that
  *   are actually present in the Traspotify library (`AUDIO_LIBRARY_BASE`, e.g.
  *   a Supabase Storage bucket of tracks we are allowed to distribute). When a
@@ -181,7 +185,93 @@ async function innerTube(endpoint, body) {
   return response.json();
 }
 
+/* --------------------------------------------------- official YouTube Data API */
+
+const DATA_API = 'https://www.googleapis.com/youtube/v3';
+
+function isoDurationToSeconds(iso) {
+  const match = /^P(?:\d+D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(String(iso || ''));
+  if (!match) return 0;
+  const [, h, m, s] = match;
+  return (Number(h) || 0) * 3600 + (Number(m) || 0) * 60 + (Number(s) || 0);
+}
+
+function formatDuration(seconds) {
+  if (!seconds) return '';
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+/**
+ * Official search via YouTube Data API v3. Returns null when no key is
+ * configured or the API refuses the request, so callers fall back to InnerTube.
+ * Quota: search.list costs 100 units, videos.list 1 — 10k units/day by default.
+ */
+async function dataApiSearch(query, limit) {
+  const key = (process.env.YOUTUBE_API_KEY || '').trim();
+  if (!key) return null;
+
+  const searchUrl = new URL(`${DATA_API}/search`);
+  searchUrl.searchParams.set('part', 'snippet');
+  searchUrl.searchParams.set('q', query);
+  searchUrl.searchParams.set('type', 'video');
+  searchUrl.searchParams.set('videoCategoryId', '10'); // Music
+  searchUrl.searchParams.set('maxResults', String(Math.min(limit, 25)));
+  searchUrl.searchParams.set('key', key);
+
+  const searchResponse = await fetch(searchUrl, { signal: AbortSignal.timeout(9000) });
+  if (!searchResponse.ok) {
+    const detail = await searchResponse.text().catch(() => '');
+    throw new Error(`YouTube Data API search ${searchResponse.status} ${detail.slice(0, 120)}`);
+  }
+  const searchData = await searchResponse.json();
+  const ids = (searchData.items || []).map((item) => item.id?.videoId).filter(Boolean);
+  if (!ids.length) return [];
+
+  const videosUrl = new URL(`${DATA_API}/videos`);
+  videosUrl.searchParams.set('part', 'contentDetails,snippet');
+  videosUrl.searchParams.set('id', ids.join(','));
+  videosUrl.searchParams.set('key', key);
+  const videosResponse = await fetch(videosUrl, { signal: AbortSignal.timeout(9000) });
+  const durations = new Map();
+  if (videosResponse.ok) {
+    const videosData = await videosResponse.json();
+    for (const item of videosData.items || []) {
+      durations.set(item.id, isoDurationToSeconds(item.contentDetails?.duration));
+    }
+  }
+
+  return ids.slice(0, limit).map((id) => {
+    const snippet =
+      (searchData.items || []).find((item) => item.id?.videoId === id)?.snippet ?? {};
+    const title = String(snippet.title || 'Unknown track').trim();
+    const artist = String(snippet.channelTitle || '').replace(/\s*-\s*Topic$/i, '').trim();
+    const seconds = durations.get(id) ?? 0;
+    return {
+      id,
+      title,
+      artist,
+      album: '',
+      duration: seconds,
+      durationText: formatDuration(seconds),
+      thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+      thumbnailSmall: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
+      links: trackLinks(id, title, artist),
+      source: 'youtube-data-api',
+    };
+  });
+}
+
 async function search(query, limit) {
+  try {
+    const viaApi = await dataApiSearch(query, limit);
+    if (viaApi && viaApi.length) return viaApi;
+  } catch (error) {
+    // No key, quota exhausted, or key rejected: InnerTube keeps search working.
+    console.warn('[song] Data API unavailable, using InnerTube:', String(error?.message || error));
+  }
+
   const data = await innerTube('search', { query, params: SONG_PARAMS });
   const items = walkCollect(data, 'musicResponsiveListItemRenderer');
   const tracks = [];
@@ -190,6 +280,7 @@ async function search(query, limit) {
     const track = parseResponsiveItem(item);
     if (!track || seen.has(track.id)) continue;
     seen.add(track.id);
+    track.source = 'innertube';
     tracks.push(track);
     if (tracks.length >= limit) break;
   }
@@ -325,7 +416,14 @@ export default async function handler(req, res) {
       return json(
         res,
         200,
-        { ok: true, query: q, count: tracks.length, tracks, api: 'traspotify.song.v1' },
+        {
+          ok: true,
+          query: q,
+          count: tracks.length,
+          source: tracks[0]?.source ?? 'innertube',
+          tracks,
+          api: 'traspotify.song.v1',
+        },
         'public, s-maxage=300, stale-while-revalidate=3600',
       );
     }

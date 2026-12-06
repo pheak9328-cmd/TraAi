@@ -165,3 +165,19 @@ node scripts/test-track-api.mjs "ស៊ីន ស៊ីសាមុត"
 | `/help` | ជំនួយ |
 | `/app` | ទាញយក Traspotify APK |
 | `/privacy` | គោលការណ៍ឯកជនភាព |
+
+---
+
+## 7. YouTube Data API v3 (ជាជម្រើស)
+
+`/api/song` គាំទ្រ **YouTube Data API v3** ផ្លូវការ។ បើកំណត់ `YOUTUBE_API_KEY` នោះការស្វែងរកនឹងប្រើ `search.list` + `videos.list` ហើយបើ key អត់មាន/អស់ quota/មិនត្រឹមត្រូវ → ត្រឡប់ទៅ InnerTube ដោយស្វ័យប្រវត្តិ (មិនខូចសេវា)។
+
+**របៀបយក key (៣ នាទី):**
+1. https://console.cloud.google.com → បង្កើត Project
+2. *APIs & Services → Library* → ស្វែងរក **YouTube Data API v3** → **Enable**
+3. *APIs & Services → Credentials → Create credentials → API key*
+4. ដាក់ក្នុង Vercel → Environment Variables: `YOUTUBE_API_KEY` = key នោះ → Redeploy
+
+**តេស្ត:** `curl 'https://traspotify.vercel.app/api/song?q=test&limit=5'` → មើល field `"source"` (`innertube` ឬ `youtube-data-api`)។
+
+**សំខាន់:** Data API ផ្ដល់តែ **metadata** (ចំណងជើង, ឆានែល, រយៈពេល, thumbnail, ស្ថិតិ) — **គ្មាន endpoint សម្រាប់ទាញសំឡេង/វីដេអូទេ** ហើយលក្ខខណ្ឌ YouTube ហាមមិនឱ្យបំបែកសំឡេងចេញពីវីដេអូ។ ដូច្នេះ API នេះជួយឱ្យការស្វែងរក/បញ្ជីបទឆ្លើយតបលឿន និងត្រឹមត្រូវជាង — មិនមែនជាផ្លូវសម្រាប់បម្លែងជា MP3 ទេ។
