@@ -2,6 +2,7 @@ import { Search, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSuggestions } from '@/data/music/queries';
+import { parseYoutubeLink } from '@/data/music/openLink';
 import type { MusicItem } from '@/data/music/types';
 import { Artwork } from './Artwork';
 import { hrefFor } from './links';
@@ -22,7 +23,9 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
   const navigate = useNavigate();
-  const suggestions = useSuggestions(open ? value : '');
+  // A pasted link is not a query: no typeahead for it, and Enter opens it.
+  const link = parseYoutubeLink(value);
+  const suggestions = useSuggestions(open && !link ? value : '');
   // A suggestion's track menu takes focus when it opens (Menu focuses its
   // first item), which would otherwise read as the field blurring and close
   // the dropdown under the open menu. While a menu is open the blur close is
@@ -47,7 +50,14 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
     if (menuOpen.current) return;
     setOpen(false);
     setActive(-1);
-    if (!option) return onSearch(value.trim());
+    if (!option) {
+      if (link) {
+        setValue('');
+        navigate(`/open/${link}`);
+        return;
+      }
+      return onSearch(value.trim());
+    }
     if (option.kind === 'query') {
       setValue(option.text);
       return onSearch(option.text);

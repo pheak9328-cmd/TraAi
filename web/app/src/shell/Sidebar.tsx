@@ -1,4 +1,4 @@
-import { ArrowUpRight, ListMusic, Settings } from 'lucide-react';
+import { ArrowUpRight, Link2, ListMusic, Settings } from 'lucide-react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
 import { LogoMark } from '@/components/icons/LogoMark';
@@ -33,6 +33,7 @@ interface NavItem {
 
 const PRIMARY: NavItem[] = [
   { to: '/search', label: 'ស្វែងរក', Icon: SearchIcon },
+  { to: '/open', label: 'ដាក់ Link', Icon: Link2 },
   { to: '/home', label: 'ទំព័រដើម', Icon: HomeIcon },
   { to: '/new', label: 'ថ្មីៗ', Icon: NewIcon },
 ];
