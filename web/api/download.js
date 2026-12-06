@@ -12,9 +12,22 @@ const APPS = {
     // libraries. Every phone made since ~2017 is arm64, so that is what the
     // button serves; `?abi=universal` stays reachable for the rest.
     abiSuffix: { arm64: '_arm64-v8a', armv7: '_armeabi-v7a' },
-    fallbackVersion: 'v1.10.15',
-    fallbackSizeBytes: 54011514,
-    fallbackUrl: 'https://github.com/pheak9328-cmd/TraAi/releases/latest/download/Traspotify.apk',
+    fallbackVersion: 'v1.10.16',
+    fallbackSizeBytes: 39871966,
+    fallbackUrl:
+      'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.16/Traspotify-v1.10.16_arm64-v8a.apk',
+    // Used when the API call fails and the visitor asked for ?abi=universal
+    // (or for a 32-bit build, which is smaller than the arm64 one).
+    fallbackByAbi: {
+      universal: {
+        sizeBytes: 54011510,
+        url: 'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.16/Traspotify.apk',
+      },
+      armv7: {
+        sizeBytes: 33170020,
+        url: 'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.16/Traspotify-v1.10.16_armeabi-v7a.apk',
+      },
+    },
   },
   tracreate: {
     name: 'Tra Create',
@@ -63,15 +76,17 @@ function pickApk(assets, app, abi) {
 
 async function resolveLatestRelease(appKey, abi = 'arm64') {
   const app = APPS[appKey] || APPS.traspotify;
+  const abiFallback = app.fallbackByAbi?.[abi];
+  const fallbackSize = abiFallback?.sizeBytes || app.fallbackSizeBytes;
   const fallback = {
     app: appKey,
     name: app.name,
     version: app.fallbackVersion,
-    filename: app.assetName,
-    sizeBytes: app.fallbackSizeBytes,
-    sizeLabel: formatMb(app.fallbackSizeBytes),
+    filename: abiFallback ? abiFallback.url.split('/').pop() : app.assetName,
+    sizeBytes: fallbackSize,
+    sizeLabel: formatMb(fallbackSize),
     publishedAt: null,
-    directUrl: app.fallbackUrl,
+    directUrl: abiFallback?.url || app.fallbackUrl,
   };
 
   try {
