@@ -11,9 +11,10 @@
     "dev:ext": "pnpm --filter @traspotify/extension dev",
     "dev:ext:firefox": "pnpm --filter @traspotify/extension dev:firefox",
     "build": "pnpm -r build",
-    "build:site": "pnpm --filter @traspotify/extension package && pnpm --filter @traspotify/app build",
+    "build:site": "pnpm --filter @traspotify/extension package && pnpm --filter @traspotify/app build && node scripts/minify-dist.mjs",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "fixtures": "node scripts/capture-fixtures.mjs"
+    "fixtures": "node scripts/capture-fixtures.mjs",
+    "perf": "node scripts/minify-dist.mjs --report"
   }
 }
