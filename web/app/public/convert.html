@@ -207,10 +207,12 @@ audio{height:34px;max-width:230px}
         if (e && e.message && /error/i.test(e.message)) console.warn('[ffmpeg]', e.message);
       });
       // Same-origin core & worker: no CDN, no CORS, no cross-origin Worker.
+      // No classWorkerURL on purpose: the UMD build creates its worker from the
+      // script's own folder (/ffmpeg/814.ffmpeg.js) as a classic worker, which is
+      // what this build expects (it uses importScripts).
       return instance.load({
         coreURL: CORE_BASE + '/ffmpeg-core.js',
-        wasmURL: CORE_BASE + '/ffmpeg-core.wasm',
-        classWorkerURL: CORE_BASE + '/814.ffmpeg.js'
+        wasmURL: CORE_BASE + '/ffmpeg-core.wasm'
       }).then(function () {
         ffmpeg = instance;
         setState(null);
@@ -327,7 +329,7 @@ audio{height:34px;max-width:230px}
       cleanup(inputName, outputName);
     }).catch(function (error) {
       console.error(error);
-      fail(job, 'មិនអាចបម្លែងបានទេ — សូមពិនិត្យថាឯកសារជាវីដេអូ/សំឡេងពិត');
+      fail(job, 'មិនអាចបម្លែងបានទេ — ' + ((error && error.message) ? String(error.message).slice(0, 110) : 'សូមពិនិត្យថាឯកសារជាវីដេអូ/សំឡេងពិត'));
       cleanup(inputName, outputName);
     }).then(function () {
       if (progressHandler) ffmpeg.off('progress', progressHandler);
@@ -360,7 +362,7 @@ audio{height:34px;max-width:230px}
       })
       .catch(function (error) {
         console.error(error);
-        fail(next, 'ម៉ាស៊ីនបម្លែងមិនអាចផ្ទុកបានទេ — សូមព្យាយាមម្ដងទៀត');
+        fail(next, 'ម៉ាស៊ីនបម្លែងមិនអាចផ្ទុកបានទេ — ' + ((error && error.message) ? String(error.message).slice(0, 110) : 'សូមព្យាយាមម្ដងទៀត'));
         running = false;
         pump();
       });
