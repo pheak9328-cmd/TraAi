@@ -105,10 +105,6 @@
     "api/song.js": {
       "maxDuration": 20,
       "memory": 512
-    },
-    "api/media.js": {
-      "maxDuration": 60,
-      "memory": 1024
     }
   }
 }
