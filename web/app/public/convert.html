@@ -39,6 +39,18 @@ h1 span{color:#898982}
 .drop .pick{margin-top:18px;display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:100px;background:#202020;color:#fff;font-size:13.5px;font-weight:650;border:0;cursor:pointer}
 .drop .pick:hover{background:#000}
 
+
+.linkrow{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.linkrow input{flex:1 1 320px;min-width:0;border:1px solid #e2e1dc;background:#fcfcfa;border-radius:100px;padding:12px 20px;font:inherit;font-size:14px;color:#161616;outline:none;transition:border-color .15s,background .15s}
+.linkrow input:focus{border-color:#161616;background:#fff}
+.linkrow input::placeholder{color:#a4a49d}
+.linkrow button{white-space:nowrap}
+.linkhint{margin-top:10px;font-size:13px;color:#8a8a84;min-height:20px;line-height:1.9}
+.linkhint.err{color:#a4473f}
+.linkhint.ok{color:#3f7a51}
+.linkhint a{color:#161616;text-decoration:underline;text-underline-offset:3px}
+.linkhint .cta{display:inline-flex;align-items:center;gap:7px;background:#202020;color:#fff;border-radius:100px;padding:7px 16px;font-size:12.5px;font-weight:650;text-decoration:none;margin-inline-start:8px}
+
 .settings{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:18px}
 .seg{display:inline-flex;background:#f3f4f1;border-radius:100px;padding:4px}
 .seg button{border:0;background:transparent;border-radius:100px;padding:8px 16px;font-size:13px;color:#6c6c66;cursor:pointer;transition:background .15s,color .15s}
@@ -126,6 +138,12 @@ audio{height:34px;max-width:230px}
       <input type="file" id="file" accept="video/*,audio/*,.mp4,.mov,.mkv,.webm,.avi,.m4v,.m4a,.wav,.flac,.ogg,.aac" multiple hidden>
     </div>
 
+    <div class="linkrow">
+      <input type="url" id="linkInput" placeholder="ឬដាក់ Link — https://example.com/clip.mp4  ឬ link វីដេអូ YouTube">
+      <button type="button" class="mini primary" id="linkAdd">បន្ថែម Link</button>
+    </div>
+    <div class="linkhint" id="linkHint"></div>
+
     <div class="settings">
       <div class="seg" id="format" role="group" aria-label="ទម្រង់ឯកសារចេញ">
         <button type="button" data-fmt="mp3" class="on">MP3</button>
@@ -177,6 +195,9 @@ audio{height:34px;max-width:230px}
   var stateText = document.getElementById('stateText');
   var bitrateGroup = document.getElementById('bitrate');
   var formatGroup = document.getElementById('format');
+  var linkInput = document.getElementById('linkInput');
+  var linkAdd = document.getElementById('linkAdd');
+  var linkHint = document.getElementById('linkHint');
   var stereoBox = document.getElementById('stereo');
 
   var bitrate = '192';
@@ -396,6 +417,114 @@ audio{height:34px;max-width:230px}
     }
     if (added) pump();
   }
+
+  function hint(html, cls) {
+    linkHint.innerHTML = html || '';
+    linkHint.className = 'linkhint' + (cls ? ' ' + cls : '');
+  }
+
+  /** The 11-character id in any YouTube / YouTube Music link, or null. */
+  function youtubeId(raw) {
+    var text = (raw || '').trim();
+    if (/^[A-Za-z0-9_-]{11}$/.test(text)) return text;
+    var url;
+    try {
+      url = new URL(/^https?:\/\//i.test(text) ? text : 'https://' + text);
+    } catch (e) {
+      return null;
+    }
+    var host = url.hostname.replace(/^www\.|^m\.|^music\./, '').toLowerCase();
+    if (host !== 'youtube.com' && host !== 'youtu.be' && host !== 'youtube-nocookie.com') return null;
+    var v = url.searchParams.get('v');
+    if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+    var segments = url.pathname.split('/').filter(Boolean);
+    var last = segments[segments.length - 1] || '';
+    return /^[A-Za-z0-9_-]{11}$/.test(last) ? last : null;
+  }
+
+  function fileNameFromUrl(raw) {
+    try {
+      var path = decodeURIComponent(new URL(raw).pathname);
+      var last = path.split('/').filter(Boolean).pop() || 'link';
+      if (!/\.[a-z0-9]{2,5}$/i.test(last)) last += '.mp4';
+      return last.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80);
+    } catch (e) {
+      return 'link.mp4';
+    }
+  }
+
+  function explainError(payload) {
+    var code = (payload && payload.error) || 'unknown';
+    if (code === 'platform_not_supported') {
+      return 'Link នេះមិនមែនជាឯកសារវីដេអូផ្ទាល់ទេ — សូមទាញយកវីដេអូជាឯកសារសិន រួចទម្លាក់ចូលខាងលើ។';
+    }
+    if (code === 'not_media') return 'Link នេះមិនមែនជាឯកសារវីដេអូ ឬសំឡេងផ្ទាល់ទេ។';
+    if (code === 'too_large') return 'ឯកសារធំជាង 512 MB — សូមប្រើឯកសារតូចជាងនេះ។';
+    if (code === 'invalid_url' || code === 'invalid_protocol') return 'Link មិនត្រឹមត្រូវ (ត្រូវចាប់ផ្ដើមដោយ https://)។';
+    if (code === 'private_host') return 'Link នេះមិនត្រូវបានអនុញ្ញាតទេ។';
+    return 'មិនអាចទាញយកពី link នេះបានទេ (' + code + ')។';
+  }
+
+  /**
+   * A YouTube link has no downloadable file behind it, so it is handed to the
+   * player instead: one tap opens the song in Traspotify. Direct media files
+   * (mp4/m4a/mp3 …) still come through here and convert locally.
+   */
+  function addByLink() {
+    var raw = (linkInput.value || '').trim();
+    if (!raw) {
+      hint('សូមដាក់ link ជាមុនសិន។', 'err');
+      return;
+    }
+
+    var videoId = youtubeId(raw);
+    if (videoId) {
+      hint(
+        '🎬 នេះជា link YouTube — Traspotify បើកចាក់បទនេះបាន ប៉ុន្តែមិនទាញយកសំឡេងជា MP3 ទេ (ខុសសិទ្ធិ + លក្ខខណ្ឌ YouTube)។' +
+          '<a class="cta" href="/open/' + videoId + '">▶️ បើកក្នុង Traspotify</a>',
+        ''
+      );
+      return;
+    }
+
+    if (!/^https?:\/\//i.test(raw)) {
+      hint('Link ត្រូវចាប់ផ្ដើមដោយ https:// ឬ http://', 'err');
+      return;
+    }
+
+    linkAdd.disabled = true;
+    hint('កំពុងទាញយកឯកសារពី link…');
+
+    var name = fileNameFromUrl(raw);
+    fetch('/api/media?url=' + encodeURIComponent(raw))
+      .then(function (response) {
+        if (response.ok) return response.blob();
+        return response.json().catch(function () { return {}; }).then(function (payload) {
+          throw new Error(explainError(payload));
+        });
+      })
+      .then(function (blob) {
+        if (!blob || !blob.size) throw new Error('ឯកសារទទេ');
+        var file = new File([blob], name, { type: blob.type || 'video/mp4' });
+        accept([file]);
+        hint('✅ បានបន្ថែម ' + name + ' — កំពុងបម្លែង…', 'ok');
+        linkInput.value = '';
+      })
+      .catch(function (error) {
+        hint('⚠️ ' + ((error && error.message) || 'មិនអាចទាញយកបានទេ'), 'err');
+      })
+      .then(function () {
+        linkAdd.disabled = false;
+      });
+  }
+
+  linkAdd.addEventListener('click', addByLink);
+  linkInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      addByLink();
+    }
+  });
 
   pick.addEventListener('click', function (event) {
     event.stopPropagation();

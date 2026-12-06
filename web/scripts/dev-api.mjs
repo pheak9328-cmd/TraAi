@@ -16,6 +16,7 @@ const port = Number(process.argv[2] || 4180);
 const routes = {
   '/api/song': () => import('../api/song.js'),
   '/api/telegram': () => import('../api/telegram.js'),
+  '/api/media': () => import('../api/media.js'),
 };
 
 function collectBody(req) {
