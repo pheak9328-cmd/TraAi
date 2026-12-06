@@ -16,6 +16,7 @@ const port = Number(process.argv[2] || 4180);
 const routes = {
   '/api/song': () => import('../api/song.js'),
   '/api/telegram': () => import('../api/telegram.js'),
+  '/api/media': () => import('../api/media.js'),
 };
 
 function collectBody(req) {
@@ -61,6 +62,16 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(this.statusCode, { ...responseHeaders, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(text);
       return this;
+    },
+    write(chunk) {
+      if (!res.headersSent) res.writeHead(this.statusCode, responseHeaders);
+      return res.write(chunk);
+    },
+    destroy() {
+      res.destroy();
+    },
+    get headersSent() {
+      return res.headersSent;
     },
     end(payload) {
       res.writeHead(this.statusCode, responseHeaders);
