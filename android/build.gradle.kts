@@ -41,8 +41,8 @@ buildscript {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["traspotifyVersionCode"] = 58
-extra["traspotifyVersionName"] = "1.10.16"
+extra["traspotifyVersionCode"] = 59
+extra["traspotifyVersionName"] = "1.10.17"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",
