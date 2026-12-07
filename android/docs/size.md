@@ -1,4 +1,4 @@
-# ការបង្រួមទំហំ APK របស់ Traspotify (v1.10.14 → v1.10.16)
+# ការបង្រួមទំហំ APK របស់ Traspotify (v1.10.14 → v1.10.17)
 
 ឯកសារនេះកត់ត្រាការវាស់វែងពិត និងអ្វីដែលបានកាត់ចេញ ដើម្បីកុំឱ្យមានការថយក្រោយ
 (regression) នៅជំនាន់បន្ទាប់។
@@ -8,9 +8,9 @@
 | ឯកសារ | ទំហំ | ធៀបនឹង v1.10.14 |
 | --- | --- | --- |
 | `Traspotify.apk` (universal) v1.10.14 | 87,605,041 B (83.5 MB) | — |
-| `Traspotify.apk` (universal) v1.10.16 | 54,011,510 B (51.5 MB) | **−33.6 MB (−38%)** |
-| `Traspotify-v1.10.16_arm64-v8a.apk` | 39,871,966 B (38.0 MB) | **−47.7 MB (−54%)** |
-| `Traspotify-v1.10.16_armeabi-v7a.apk` | 33,170,020 B (31.6 MB) | −56.1 MB (−64%) |
+| `Traspotify.apk` (universal) v1.10.17 | 51,894,490 B (49.5 MB) | **−35.7 MB (−41%)** |
+| `Traspotify-v1.10.17_arm64-v8a.apk` | 37,754,946 B (36.0 MB) | **−49.9 MB (−57%)** |
+| `Traspotify-v1.10.17_armeabi-v7a.apk` | 31,053,000 B (29.6 MB) | −58.2 MB (−66%) |
 
 គេហទំព័រ `/download` ចុចរួចទាញយក **arm64-v8a split** ជាលំនាំដើម (ទូរស័ព្ទភាគច្រើន
 ចាប់ពីឆ្នាំ ២០១៧ គឺ 64-bit)។ អ្នកដែលមានទូរស័ព្ទចាស់ 32-bit អាចប្រើតំណ
@@ -28,6 +28,13 @@
    ដោយ `fonttools pyftsubset`។ 10.95 MB → 1.54 MB, **សន្សំ ~9.4 MB**។
    (ភាសាខ្មែរប្រើពុម្ពអក្សរប្រព័ន្ធ Android ដូចដើម។)
 
+## អ្វីដែលបានកាត់ — v1.10.17
+
+4. **Launcher icon PNG → WebP** — mipmap ទាំង 135 ឯកសារ (២៧ រចនាប័ទ្ម × ៥ density)
+   ប្តូរជា WebP: `quality 92` នៅពេល PSNR (បញ្ចូលលើផ្ទៃស/ខ្មៅ) ≥ 42 dB និង alpha
+   មិនប្រែប្រួល, បើអត់ទេប្រើ lossless។ **3,668 kB → 923 kB** ក្នុង source,
+   APK ថយចុះ ~2.1 MB។ Android អាន WebP តាំងពី API 14 ដូច្នេះរូបរាងមិនផ្លាស់ប្តូរ។
+
 ## អ្វីដែលបានកាត់ — v1.10.16
 
 3. **Per-ABI split ត្រូវបានផ្សព្វផ្សាយ** — កាលពីមុន release មានតែ universal
@@ -40,10 +47,10 @@
 
 | ផ្នែក | ទំហំ | កំណត់សម្គាល់ |
 | --- | --- | --- |
-| `lib/arm64-v8a` | 19.77 MB | `libonnxruntime.so` 12.88 MB + `libffmpegJNI.so` 2.01 MB + `libconscrypt_jni.so` 2.01 MB + … |
+| `lib/arm64-v8a` | 19.77 MB (មិនប្រែប្រួល) | `libonnxruntime.so` 12.88 MB + `libffmpegJNI.so` 2.01 MB + `libconscrypt_jni.so` 2.01 MB + … |
 | `lib/armeabi-v7a` | 13.40 MB | onnxruntime 8.50 MB + ffmpeg 1.84 MB + conscrypt 1.22 MB |
 | `classes*.dex` | 8.29 MB | R8 + `isShrinkResources` បើករួច |
-| `res/` | 4.24 MB | ពុម្ពអក្សរ subset នៅក្នុងនេះ |
+| `res/` | 2.1 MB | ពុម្ពអក្សរ subset 0.8 MB + icon WebP 0.9 MB |
 | `resources.arsc` | 2.92 MB | មាន 20 `values-*` locale |
 | `assets/wear/TraspotifyWear.apk` | 2.16 MB | កម្មវិធីនាឡិកា ដាក់បញ្ចូលដើម្បីដំឡើងតាម Data Layer |
 
@@ -51,9 +58,9 @@
 
 - **`assets/wear/TraspotifyWear.apk` (2.16 MB)**: ផ្ទុកជា release asset ដោយឡែក
   ហើយទាញយកពេលអ្នកប្រើភ្ជាប់នាឡិកា។ ត្រូវកែ `WatchInstaller`.
-- **`libconscrypt_jni.so` (3.2 MB ទាំងពីរ ABI)**: បើ TLS របស់ប្រព័ន្ធគ្រប់គ្រាន់
-  សម្រាប់ minSdk 26 អាចដក Conscrypt ចេញបាន — ត្រូវសាកល្បង handshake
-  ជាមួយ server ពិតជាមុន។
+- **`libconscrypt_jni.so` (3.2 MB ទាំងពីរ ABI)**: មិនដកទេ — `libadb-android`
+  ប្រើវាសម្រាប់ TLS 1.3 ពេលដំឡើងកម្មវិធីទៅនាឡិកា (`WatchInstaller`) ហើយ
+  ប្រព័ន្ធ Android 8–9 មិនមាន TLS 1.3 ខ្លួនឯង។
 - **`resources.arsc` (~1 MB)**: កាត់ locale មកត្រឹម `km` + `en`
   (`androidResources.localeFilters`) — ប៉ុន្តែបាត់បង់ការបកប្រែ ១៩ ភាសា។
 - **onnxruntime (21.4 MB ទាំងពីរ ABI)**: ៤២% នៃ APK។ បើ build ORT កំណែ
@@ -64,7 +71,7 @@
 
 ```bash
 curl -sSL -o /tmp/t.apk \
-  https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.16/Traspotify.apk
+  https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.17/Traspotify.apk
 python3 - <<'EOF'
 import zipfile, collections
 z = zipfile.ZipFile('/tmp/t.apk'); g = collections.Counter(); tot = 0
