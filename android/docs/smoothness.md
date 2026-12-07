@@ -1,0 +1,66 @@
+# ការធ្វើឱ្យ Traspotify រលូន (v1.10.19)
+
+«រលូន» មានន័យថា **រាល់ frame ត្រូវចេញទាន់ពេល**។ ឯកសារនេះកត់ត្រាអ្វីដែលយើងបានធ្វើ
+នៅ v1.10.19 និងអ្វីដែលមានស្រាប់តាំងពីមុន។
+
+## ១. អ្វីដែលមានស្រាប់ (មិនបានប៉ះ)
+
+ពិនិត្យកូដហើយ ឃើញថាមូលដ្ឋានល្អរួចហើយ ដូច្នេះមិនកែឡើងវិញទេ៖
+
+- **Baseline Profile**: `android/app/src/main/baseline-prof.txt` គ្របលើ package ទាំងអស់របស់យើង
+  (`HSPLcom/music/traspotify/**->**(**)**`) ហើយ APK មាន `assets/dexopt/baseline.prof` +
+  `.profm` — កូដត្រូវ compile AOT តាំងពីដំឡើង មិនរត់តាម interpreter ។
+- **R8 full mode + `isShrinkResources`** បើករួច។
+- **Haze** សាមញ្ញត្រឹម `inputScale = 0.33` (មិនមែន full-res)។
+- **Mesh gradient** មិនវិលជុំពេញអេក្រង់ (settle តែម្តង) — ការបិទមួយធំជាងគេ។
+- **`ComposeUiFlags.isAdaptiveRefreshRateEnabled = false`** (កាត់ stack walk របស់ Samsung ២ ដង/frame)។
+- **High performance mode** ជា default បើក → ស្នើ refresh rate ខ្ពស់ (90/120Hz)។
+- **Startup**: init ធ្ងន់ៗ (SourceRegistry, Downloads, CanvasCache) រត់លើ thread ដោយឡែក។
+
+## ២. អ្វីដែលបានបន្ថែម — 「Smooth mode」ស្វ័យប្រវត្តិ
+
+បញ្ហាពិត៖ app មិនដែលដឹងថាឧបករណ៍ខ្សោយ។ `highPerformanceMode` default ជា **បើក**
+ដែល *បង្ខំ* ឱ្យប្រើ blur ផ្ទាល់រស់ និង mesh វិល — លើទូរស័ព្ទ ២GB នោះជាការធ្វើឱ្យ
+ដំណើរការធ្ងន់ជាងគេតាំងពីដំបូង។
+
+### ២.១ `DeviceBudget` — ជ្រើស default តាមឧបករណ៍
+
+`android/app/src/main/java/com/music/traspotify/perf/DeviceBudget.kt`
+វាស់ម្តងពេលចាប់ផ្តើម (`ActivityManager.isLowRamDevice`, RAM < 3.5GB, battery saver)។
+បើខ្សោយ → default ថ្មី (អ្នកប្រើប្តូរវិញបានគ្រប់ពេលក្នុង Settings)៖
+
+| Setting | ឧបករណ៍ធម្មតា | ឧបករណ៍ខ្សោយ |
+|---|---|---|
+| `highPerformanceMode` | បើក | **បិទ** |
+| `reduceAnimation` | បិទ | **បើក** |
+| `reduceDynamicBlur` | បិទ | **បើក** (គ្មាន live backdrop sampling) |
+| `glassPerformance` | បិទ | **បើក** |
+
+### ២.២ `FrameWatchdog` — វាស់ frame ពិត ហើយបន្ថយភ្លាម
+
+`android/app/src/main/java/com/music/traspotify/perf/FrameWatchdog.kt` +
+`sharedUi/.../ui/components/FrameBudget.kt`
+
+- ប្រើ `Choreographer.FrameCallback` — នាឡិកា vsync ដូច Compose ដែរ ដូច្នេះវាស់
+  ចន្លោះ frame ពិត រួមទាំង frame ដែលធ្លាក់។
+- frame ចាត់ថាធ្លាក់ បើលើស **1.35×** vsync (60Hz → 22.5ms; 120Hz → 11.2ms)។
+- សម្រេចរាល់ **24 frame** ម្តង៖ បើ ≥ **25%** ធ្លាក់ → បន្ថយ; បើ ≤ **5%** → ត្រឡប់ធម្មតា។
+- ចន្លោះ > 200ms (app ទៅ background) → មិនរាប់បញ្ចូល។
+- រត់តែពេល `ON_RESUME` (មិនវាស់ពេលនៅ background)។
+
+ពេលបន្ថយ (`FrameBudget.reduced = true`)៖
+
+| ផ្ទៃ | ធម្មតា | បន្ថយ |
+|---|---|---|
+| Haze (mini player, nav bar, dialog) | sample `0.33` | **`0.22`** (−44% pixel/frame) |
+| Mesh gradient | រសាត់/ផ្លាស់ពណ៌ | **នៅស្ងៀម + blur 0.6×** |
+
+រូបរាងដូចដើម ព្រោះ blur ធំលាក់ភាពខុសគ្នានៃ resolution ។
+
+## ៣. អ្វីដែលនៅសល់ (ត្រូវវាស់លើឧបករណ៍ពិត)
+
+- **Macrobenchmark** (`androidx.benchmark.macro`) លើ API 33+: វាស់ cold start និង
+  frame timing ពិត ដើម្បីកំណត់ threshold របស់ watchdog ឱ្យត្រូវ។
+- **`LoadingStrategy.CacheFirst`/shared element** ក្នុង list ធំ — ត្រូវមើល jank trace សិន។
+- **onnxruntime**: ការផ្ទុក runtime ធំ (12.9MB) មិនប៉ះពាល់ frame តែប៉ះពាល់
+  ពេលដំឡើង/ចាប់ផ្តើម (មើល `android/docs/size.md`)។
