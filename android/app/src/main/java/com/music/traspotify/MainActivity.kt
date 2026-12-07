@@ -141,6 +141,7 @@ import com.music.traspotify.data.listentogether.ListenTogether
 import com.music.traspotify.data.listentogether.partyQueueIndexOf
 import com.music.traspotify.data.NerdStats
 import com.music.traspotify.data.TrackLog
+import com.music.traspotify.perf.FrameWatchdogHost
 import com.music.traspotify.data.innertube.InnertubeParser
 import com.music.traspotify.data.model.BrowseType
 import com.music.traspotify.data.model.HomeShelf
@@ -568,6 +569,10 @@ private fun TraspotifyApp(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    // Measures the frames this screen actually draws and lets the shared UI
+    // shed its most expensive effects when they stop landing on time — see
+    // FrameWatchdog and FrameBudget.
+    FrameWatchdogHost()
     val hazeState = remember { HazeState() }
     // Recording the backdrop layer costs a draw pass, so it only runs when a
     // liquid-glass surface (the nav bar or artwork-page back button) can sample it.

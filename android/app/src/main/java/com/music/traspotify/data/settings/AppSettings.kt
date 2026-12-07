@@ -1,7 +1,9 @@
 package com.music.traspotify.data.settings
 
 import com.music.traspotify.data.webdav.update
+import com.music.traspotify.ui.components.FrameBudget
 import com.music.traspotify.ui.components.VideoThumbnails
+import com.music.traspotify.perf.DeviceBudget
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
@@ -986,6 +988,11 @@ object AppSettings {
      * one here was a measurable slice of cold start.
      */
     fun init(context: Context, authStore: AuthStore) {
+        // What this phone can afford to draw, before any default below is
+        // chosen: the expensive paths are the *defaults* only on hardware that
+        // can hold them (see DeviceBudget and the readAll defaults).
+        DeviceBudget.measure(context)
+        FrameBudget.seed(DeviceBudget.isLight)
         prefs = context.getSharedPreferences("traspotify_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
         moveSecretsOutOfSettings()
@@ -1108,9 +1115,13 @@ object AppSettings {
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, true)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
-        reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
+        // On a light device the cheap paths are where a first launch starts;
+        // every one of them is still a switch in Settings, and the moment the
+        // listener sets one, their choice is what is stored and read back.
+        val light = DeviceBudget.isLight
+        reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, light)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
-        highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, true)
+        highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, !light)
         performanceRefreshRate.value = normalizePerformanceRefreshRate(
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
         )
@@ -1131,10 +1142,10 @@ object AppSettings {
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
-        reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
+        reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, light)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
-        glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
+        glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, light)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)

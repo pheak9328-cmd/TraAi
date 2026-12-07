@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.music.traspotify.ui.components.FrameBudget
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -137,6 +138,13 @@ internal fun MeshGradientBackground(
     directStill: Boolean = false,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    // Frames are being missed on this device right now (see FrameBudget): stop
+    // drifting and smear less. A still mesh is the same picture for free; a
+    // 40%-tighter blur radius costs a third less of the one full-screen blur
+    // this screen ever runs.
+    val budgetReduced = FrameBudget.reduced
+    val motion = animated && !budgetReduced
+    val blur = if (budgetReduced) blurRadius * 0.6f else blurRadius
 
     val lastDrawn = remember { LastLegacyAmbientColors() }
     val held = remember(mix) {
@@ -150,7 +158,7 @@ internal fun MeshGradientBackground(
 
     // Each colour slot crossfades independently when the track (palette) changes,
     // unless "reduce animation" is on, in which case colours snap straight to target.
-    val colorSpec: AnimationSpec<Color> = if (directStill || reduceAnimation || !animated) snap() else tween(colorFadeMillis)
+    val colorSpec: AnimationSpec<Color> = if (directStill || reduceAnimation || !motion) snap() else tween(colorFadeMillis)
     val (animatedColors, baseColor) = key(snapKey) {
         val slots = tuned.mapIndexed { index, color ->
             animateColorAsState(color, colorSpec, label = "meshColor$index")
@@ -164,9 +172,9 @@ internal fun MeshGradientBackground(
     // Read in the draw lambda, not here: an Animatable read during draw
     // invalidates only the drawing, leaving composition out of the loop.
     val phase = remember { Animatable(0f) }
-    LaunchedEffect(trackKey, reduceAnimation, continuous, animated, paused, mix, settled) {
+    LaunchedEffect(trackKey, reduceAnimation, continuous, motion, paused, mix, settled) {
         when {
-            !animated || reduceAnimation -> phase.snapTo(0f)
+            !motion || reduceAnimation -> phase.snapTo(0f)
             paused || mix != null || settled -> Unit
             // A full turn at a time, restarted rather than looped with an
             // infinite spec: the blobs' speeds are irrational multiples of each
@@ -212,7 +220,7 @@ internal fun MeshGradientBackground(
             ) else Modifier.drawBehind {
                 drawRect(ambientColor(held.base, target?.base, mix.ease()))
             })
-            .blur(blurRadius),
+            .blur(blur),
     ) {
         val anchors = listOf(
             Offset(0.20f, 0.25f),

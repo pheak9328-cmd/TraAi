@@ -30,7 +30,13 @@ fun Modifier.optimizedHazeEffect(
     style: HazeStyle = HazeStyle.Unspecified,
     block: (HazeEffectScope.() -> Unit)? = null,
 ): Modifier = hazeEffect(state, style) {
-    inputScale = HazeInputScale.Fixed(0.33f)
+    // A third normally; a fifth while the watchdog says frames are being
+    // missed (see [FrameBudget]). Sampling 44% fewer pixels per frame is
+    // invisible under a blur this wide — the upscale is what the blur hides —
+    // and it is the difference between a held frame and a dropped one on a
+    // phone already at its limit. The value is read when the modifier is
+    // built, so an existing surface picks it up on its next recomposition.
+    inputScale = HazeInputScale.Fixed(if (FrameBudget.reduced) 0.22f else 0.33f)
     block?.invoke(this)
 }
 
