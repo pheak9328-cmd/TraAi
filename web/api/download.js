@@ -12,20 +12,20 @@ const APPS = {
     // libraries. Every phone made since ~2017 is arm64, so that is what the
     // button serves; `?abi=universal` stays reachable for the rest.
     abiSuffix: { arm64: '_arm64-v8a', armv7: '_armeabi-v7a' },
-    fallbackVersion: 'v1.10.17',
-    fallbackSizeBytes: 37754946,
+    fallbackVersion: 'v1.10.18',
+    fallbackSizeBytes: 36288982,
     fallbackUrl:
-      'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.17/Traspotify-v1.10.17_arm64-v8a.apk',
+      'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.18/Traspotify-v1.10.18_arm64-v8a.apk',
     // Used when the API call fails and the visitor asked for ?abi=universal
     // (or for a 32-bit build, which is smaller than the arm64 one).
     fallbackByAbi: {
       universal: {
-        sizeBytes: 51894490,
-        url: 'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.17/Traspotify.apk',
+        sizeBytes: 50428526,
+        url: 'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.18/Traspotify.apk',
       },
       armv7: {
-        sizeBytes: 31053000,
-        url: 'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.17/Traspotify-v1.10.17_armeabi-v7a.apk',
+        sizeBytes: 29587036,
+        url: 'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.18/Traspotify-v1.10.18_armeabi-v7a.apk',
       },
     },
   },
