@@ -248,7 +248,6 @@ fun SettingsScreen(
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
-    val showFps by AppSettings.showFps.collectAsStateWithLifecycle()
     // Recomputed from the three flows it stands for, so flipping one of them
     // individually is reflected here rather than leaving a stale switch.
     val reduceAnimationOn by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -1484,21 +1483,6 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setMaxSmoothness(!maxSmoothness) },
-                )
-            }
-            val showFpsTitle = stringResource(R.string.show_fps)
-            row(showFpsTitle, "fps", "frame", "jank", "smooth") {
-                SettingsRow(
-                    icon = SfIcons.Performance,
-                    title = showFpsTitle,
-                    subtitle = stringResource(R.string.show_fps_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = showFps,
-                            onCheckedChange = AppSettings::setShowFps,
-                        )
-                    },
-                    onClick = { AppSettings.setShowFps(!showFps) },
                 )
             }
             val highPerformanceModeTitle = stringResource(R.string.high_performance_mode)

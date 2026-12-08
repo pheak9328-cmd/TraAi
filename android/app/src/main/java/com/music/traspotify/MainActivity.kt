@@ -142,7 +142,6 @@ import com.music.traspotify.data.listentogether.partyQueueIndexOf
 import com.music.traspotify.data.NerdStats
 import com.music.traspotify.data.TrackLog
 import com.music.traspotify.perf.FrameWatchdog
-import com.music.traspotify.ui.components.FpsOverlay
 import com.music.traspotify.ui.components.FrameBudget
 import com.music.traspotify.data.innertube.InnertubeParser
 import com.music.traspotify.data.model.BrowseType
@@ -528,10 +527,6 @@ class MainActivity : AppCompatActivity() {
                         windowHeight = maxHeight,
                         appBackdrop = appBackdrop,
                     )
-                    // The FPS readout rides above everything, including the
-                    // player and its dialogs — it is instrumentation, not a
-                    // surface — and takes no touches.
-                    FpsOverlay(Modifier.align(Alignment.TopEnd))
                 }
                 }
             }

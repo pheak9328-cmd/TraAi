@@ -437,7 +437,7 @@ private fun YearChrome(
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Replay ${year % 100}",
+                text = "Traspotify ${year % 100}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.W700,
                 color = Color.White,

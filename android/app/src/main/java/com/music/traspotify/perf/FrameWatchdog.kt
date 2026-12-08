@@ -8,8 +8,8 @@ import kotlin.math.roundToInt
 import com.music.traspotify.ui.components.FrameBudget
 
 /**
- * Measures the frames this app actually draws: how fast they arrive, how many
- * are late, and how long the worst of them took.
+ * Measures the frames this app actually draws — how fast they arrive and how
+ * many are late — and uses it to decide which paths the UI can afford.
  *
  * The source is [android.view.Window.OnFrameMetricsAvailableListener], which
  * Android feeds once for every frame the window really rendered. That matters
@@ -35,6 +35,8 @@ import com.music.traspotify.ui.components.FrameBudget
  *
  * A frame is late when the gap before it exceeded [LATE_FACTOR] vsyncs — one
  * dropped frame at 60Hz — or when the frame itself took longer than a vsync.
+ * The rates themselves are not shown anywhere: this build has no on-screen
+ * readout, and the numbers exist to choose a tier, not to be watched.
  *
  * ## Two tiers
  *
@@ -53,10 +55,7 @@ internal class FrameWatchdog {
     // The current one-second bucket.
     private var bucketStartNanos = 0L
     private var previousFrameNanos = 0L
-    private var framesInBucket = 0
     private var lateInBucket = 0
-    private var worstNanos = 0L
-    private var gapSumNanos = 0L
     private var gapsInBucket = 0
     private var lateStreak = 0
     private var cleanStreak = 0
@@ -87,7 +86,6 @@ internal class FrameWatchdog {
         handler = null
         thread?.quitSafely()
         thread = null
-        FrameStats.reset()
     }
 
     private val listener = Window.OnFrameMetricsAvailableListener { window, metrics, dropped ->
@@ -104,26 +102,21 @@ internal class FrameWatchdog {
             return@OnFrameMetricsAvailableListener
         }
 
-        framesInBucket++
-        if (total > worstNanos) worstNanos = total
-
         val gap = now - previousFrameNanos
         previousFrameNanos = now
         // A gap longer than this is the app having been idle, not a slow frame:
         // there is no interval to average and nothing was missed.
         if (gap in 1..IDLE_GAP_NANOS) {
-            gapSumNanos += gap
             gapsInBucket++
             if (gap > frameIntervalNanos * LATE_FACTOR || total > frameIntervalNanos) lateInBucket++
-        } else if (gap > IDLE_GAP_NANOS) {
-            // Straight out of an idle stretch: the first frame after it is new
-            // work, not a late one.
-            framesInBucket = framesInBucket.coerceAtLeast(1)
         }
-        // Frames Android declined to report under load are exactly the frames
-        // this exists to show.
+        // Straight out of an idle stretch the first gap is skipped by the branch
+        // above: it is new work, not a late frame.
+        //
+        // Frames Android declined to report under load are the frames this
+        // exists to catch: count them as the missed frames they are.
         if (dropped > 0) {
-            framesInBucket += dropped
+            gapsInBucket += dropped
             lateInBucket += dropped
         }
 
@@ -131,45 +124,25 @@ internal class FrameWatchdog {
         if (elapsed < NANOS_PER_SECOND) return@OnFrameMetricsAvailableListener
 
         readFrameInterval(window)
-        publish(elapsed)
+        publish()
         resetBucket(now, now)
     }
 
     private fun resetBucket(bucketStart: Long, previousFrame: Long) {
         bucketStartNanos = bucketStart
         previousFrameNanos = previousFrame
-        framesInBucket = 0
         lateInBucket = 0
-        worstNanos = 0L
-        gapSumNanos = 0L
         gapsInBucket = 0
     }
 
-    private fun publish(elapsedNanos: Long) {
-        val refreshFps = (NANOS_PER_SECOND / frameIntervalNanos).roundToInt()
+    private fun publish() {
+        // Nothing was drawn all second: the UI is at rest. The tier decision is
+        // left alone — an idle second is not evidence that the expensive paths
+        // are affordable.
+        if (gapsInBucket == 0) return
 
-        // Nothing was drawn all second: the UI is at rest, and the honest
-        // number is the rate the panel runs at. The tier decision is left
-        // alone — an idle second is not evidence that the expensive paths are
-        // affordable.
-        if (gapsInBucket == 0) {
-            FrameStats.publish(refreshFps, 0, 0f, FrameBudget.reduced, FrameBudget.severe)
-            return
-        }
-
-        val meanGap = gapSumNanos.toDouble() / gapsInBucket
-        val fps = if (meanGap <= 0.0) refreshFps else (NANOS_PER_SECOND / meanGap).roundToInt()
         val jankPercent = (lateInBucket * 100.0 / gapsInBucket).roundToInt()
-
         applyTiers(jankPercent)
-
-        FrameStats.publish(
-            fps = fps.coerceIn(0, refreshFps),
-            jankPercent = jankPercent,
-            worstMs = (worstNanos / 1_000_000.0).toFloat(),
-            reduced = FrameBudget.reduced,
-            severe = FrameBudget.severe,
-        )
     }
 
     /**

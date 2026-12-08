@@ -215,7 +215,7 @@
     <string name="spatial_audio_subtitle">Widens stereo tracks for a more immersive feel</string>
     <string name="spatial_audio_atmos_subtitle">Paused for this track — Dolby Atmos is already spatial</string>
     <string name="animated_cover_cellular">Play animated cover over cellular</string>
-    <string name="replay">Replay</string>
+    <string name="replay">Traspotify</string>
     <string name="replay_subtitle">Your top songs, artists, albums and genres</string>
     <string name="work_out_genres">Work out genres</string>
     <string name="export_data">Export data</string>
@@ -350,8 +350,6 @@
     <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
     <string name="max_smoothness">Smooth អតិបរមា</string>
     <string name="max_smoothness_subtitle">បិទ animation, blur ផ្ទាល់រស់ និង glass ធ្ងន់ — សន្សំ frame ច្រើនជាងគេ</string>
-    <string name="show_fps">បង្ហាញ FPS</string>
-    <string name="show_fps_subtitle">FPS, frame ធ្លាក់ និង frame យឺតបំផុត នៅជ្រុងអេក្រង់</string>
     <string name="show_nerd_stats">Show stats for nerds</string>
     <string name="show_nerd_stats_subtitle">Codec, bitrate and sample rate on the player</string>
     <string name="show_listen_together_button">Show Listen Together button</string>
@@ -779,7 +777,7 @@
         <item quantity="other">%1$d minutes</item>
     </plurals>
     <string name="biggest_day_note">Your biggest day was %1$s with %2$s of listening.</string>
-    <string name="close_replay">Close Replay</string>
+    <string name="close_replay">Close Traspotify</string>
     <string name="couldnt_draw_picture">Could not create the picture</string>
     <string name="default_replay_holder">Traspotify listener</string>
     <string name="different_albums">Different albums</string>
@@ -810,8 +808,8 @@
     <string name="minutes_listened">Minutes listened</string>
     <string name="minutes_short">%1$d min</string>
     <string name="not_enough_listening">Not enough listening yet</string>
-    <string name="not_enough_this_month">Play a few more songs this month to unlock your Replay.</string>
-    <string name="not_enough_this_week">Play a few more songs this week to unlock your Replay.</string>
+    <string name="not_enough_this_month">Play a few more songs this month to unlock your Traspotify.</string>
+    <string name="not_enough_this_week">Play a few more songs this week to unlock your Traspotify.</string>
     <string name="pinned">Pinned</string>
     <string name="replay_across">Across </string>
     <string name="replay_album_end"> held your attention.</string>
@@ -821,7 +819,7 @@
     <string name="replay_artist_focus">One artist</string>
     <string name="replay_artist_start">All month, </string>
     <string name="replay_artist_start_week">This week, </string>
-    <string name="replay_empty_description">Listen a little more and Traspotify will turn your history into a Replay.</string>
+    <string name="replay_empty_description">Listen a little more and your history becomes your Traspotify.</string>
     <string name="replay_genre_end"> shaped your sound.</string>
     <string name="replay_genre_focus">Your genres</string>
     <string name="replay_genre_start">Together, </string>
@@ -848,9 +846,9 @@
     <string name="replay_summary_end_week">week</string>
     <string name="saved">Saved</string>
     <string name="saved_bang">Saved!</string>
-    <string name="share_my_replay">Share my Replay</string>
+    <string name="share_my_replay">Share my Traspotify</string>
     <string name="share_your_lyrics">Send your lyrics card</string>
-    <string name="share_your_replay">Share your Replay</string>
+    <string name="share_your_replay">Share your Traspotify</string>
     <string name="tap_share_for_picture">Tap Share to create a picture.</string>
     <string name="top_album">Top album</string>
     <string name="top_artist">Top artist</string>
@@ -860,7 +858,7 @@
     <string name="your_biggest_day">Your biggest day: %1$s</string>
     <string name="your_listening_experience">Your listening experience</string>
     <string name="your_lyrics_card">Your lyrics card</string>
-    <string name="your_replay">Your Replay</string>
+    <string name="your_replay">Your Traspotify</string>
     <plurals name="replay_artist_count">
         <item quantity="one">%1$s artist</item>
         <item quantity="other">%1$s artists</item>
@@ -951,7 +949,7 @@
     <string name="song_cache_large_subtitle">Keeps up to %1$s of downloaded audio on disk. This can take a noticeable share of your free space.</string>
     <string name="song_cache_limit_subtitle">Keeps downloaded audio on disk for instant seeking and replays</string>
     <string name="replay_genres_enabled_subtitle">Asks Last.fm for an artist’s genres. Only the artist name is sent.</string>
-    <string name="replay_genres_disabled_subtitle">The Replay genre chart stays hidden while this is off</string>
+    <string name="replay_genres_disabled_subtitle">The Traspotify genre chart stays hidden while this is off</string>
     <string name="swipe_plays_next">Swiping a song plays it next</string>
     <string name="swipe_adds_to_queue">When disabled, swiping adds the song to the end of the queue</string>
     <string name="import_backup_warning">This replaces this device’s settings and listening history with the contents of the file. Export the current data first if you want to keep it.</string>
@@ -968,7 +966,7 @@
         <item quantity="other">%1$d months of listening</item>
     </plurals>
     <string name="no_local_albums">Nothing here belongs to an album or playlist yet. Download a complete album or playlist and it will appear here.</string>
-    <string name="play_your_replay">Play your Replay</string>
+    <string name="play_your_replay">Play your Traspotify</string>
     <string name="counted_on_device_with_traspotify">Counted on this device with Traspotify</string>
     <string name="this_month">This month</string>
     <string name="replay_this_week">This week</string>
@@ -1405,17 +1403,17 @@
     <string name="drive_device_synced">Synced %1$s</string>
     <string name="drive_devices_checking">Looking for devices…</string>
     <string name="drive_devices_failed">Couldn\'t load devices: %1$s</string>
-    <string name="drive_devices_footer">Listening from every device adds up in Replay. Tap a device to delete its backup.</string>
+    <string name="drive_devices_footer">Listening from every device adds up in Traspotify. Tap a device to delete its backup.</string>
     <string name="drive_devices_header">Devices</string>
     <string name="drive_devices_none">No devices in this account yet</string>
     <string name="drive_devices_none_other">No other devices in this account yet</string>
     <string name="drive_devices_title">Back up or restore as</string>
     <string name="drive_forked_notice">Another phone restored as this device, so this phone now syncs as %1$s.</string>
     <string name="drive_new_device">Back up as a new device</string>
-    <string name="drive_new_device_footer">Keeps this phone\'s listening as its own device. Your other devices\' listening is added to Replay alongside it.</string>
+    <string name="drive_new_device_footer">Keeps this phone\'s listening as its own device. Your other devices\' listening is added to Traspotify alongside it.</string>
     <string name="drive_remove_confirm_title">Delete the backup of %1$s?</string>
-    <string name="drive_remove_confirm_body">Its backup is deleted from Google Drive and its listening leaves Replay on all your devices. This can\'t be undone.</string>
-    <string name="drive_delete_mine_body">This phone\'s backup is deleted from Google Drive and auto sync is turned off. Replay on this phone keeps everything, and Sync now starts a new backup.</string>
+    <string name="drive_remove_confirm_body">Its backup is deleted from Google Drive and its listening leaves Traspotify on all your devices. This can\'t be undone.</string>
+    <string name="drive_delete_mine_body">This phone\'s backup is deleted from Google Drive and auto sync is turned off. Traspotify on this phone keeps everything, and Sync now starts a new backup.</string>
     <string name="drive_rename">Rename</string>
     <string name="drive_rename_title">Rename this phone</string>
     <string name="drive_rename_message">Your other devices show this phone by this name.</string>
@@ -1436,13 +1434,13 @@
     <string name="drive_this_phone_subtitle">The device this phone backs up as</string>
     <string name="drive_restore_confirm_title">Restore as %1$s?</string>
     <string name="drive_restore_confirm_body">This phone becomes %1$s. Its listening history and settings replace this phone\'s, and from now on this phone syncs as %1$s. Sign-ins aren\'t included.</string>
-    <string name="drive_disconnect_confirm_body">Syncing stops. Everything already in your Drive is kept, and your other devices\' listening is removed from Replay on this phone until you connect again.</string>
-    <string name="drive_backup_row_subtitle">Back up and sync Replay across your devices</string>
+    <string name="drive_disconnect_confirm_body">Syncing stops. Everything already in your Drive is kept, and your other devices\' listening is removed from Traspotify on this phone until you connect again.</string>
+    <string name="drive_backup_row_subtitle">Back up and sync Traspotify across your devices</string>
     <string name="drive_over_cellular">Sync over mobile data</string>
     <string name="drive_over_cellular_subtitle">When off, automatic syncs wait for Wi-Fi</string>
 
-    <!-- Replay year story -->
-    <string name="replay_year_open">Open your Replay %1$s</string>
+    <!-- Traspotify year story (the "Replay" of earlier builds) -->
+    <string name="replay_year_open">Open your Traspotify %1$s</string>
     <string name="replay_year_building">Building your year…</string>
     <string name="replay_year_opener_start">Your</string>
     <string name="replay_year_opener_end">in Traspotify</string>

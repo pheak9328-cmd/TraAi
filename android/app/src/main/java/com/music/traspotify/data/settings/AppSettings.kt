@@ -462,17 +462,6 @@ object AppSettings {
     val showNerdStats = MutableStateFlow(false)
 
     /**
-     * The FPS readout in the corner: frames per second, the share of them that
-     * missed their vsync, and the longest one — see
-     * [com.music.traspotify.ui.components.FpsOverlay].
-     *
-     * On by default: this build was tuned against hardware it cannot be tested
-     * on, so the number that says whether the tuning worked is on screen where
-     * it can be seen, and one switch in Settings takes it away.
-     */
-    val showFps = MutableStateFlow(true)
-
-    /**
      * The "Best Part" button on the player's artwork, which skips to the part of
      * the song listeners replay most. On unless turned off.
      */
@@ -1124,7 +1113,6 @@ object AppSettings {
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
-        showFps.value = prefs.getBoolean(KEY_SHOW_FPS, true)
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, true)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         // On a light device the cheap paths are where a first launch starts;
@@ -1552,11 +1540,6 @@ object AppSettings {
     fun setShowNerdStats(value: Boolean) {
         showNerdStats.value = value
         prefs.edit().putBoolean(KEY_NERD_STATS, value).apply()
-    }
-
-    fun setShowFps(value: Boolean) {
-        showFps.value = value
-        prefs.edit().putBoolean(KEY_SHOW_FPS, value).apply()
     }
 
     fun setShowBestPart(value: Boolean) {
@@ -2498,7 +2481,6 @@ object AppSettings {
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
-    private const val KEY_SHOW_FPS = "show_fps"
     private const val KEY_BEST_PART = "show_best_part"
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"

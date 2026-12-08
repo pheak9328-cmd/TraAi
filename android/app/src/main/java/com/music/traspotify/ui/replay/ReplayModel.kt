@@ -135,7 +135,7 @@ fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<H
     ReplayStoryPage.INTRO -> runs(
         context.getString(R.string.replay_intro_start) to false,
         " " to false,
-        "Replay" to true,
+        "Traspotify" to true,
         " " to false,
         context.getString(R.string.replay_intro_end) to false,
     )
