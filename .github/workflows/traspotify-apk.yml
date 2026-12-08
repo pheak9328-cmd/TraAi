@@ -104,6 +104,10 @@ jobs:
       # filter, so it cannot retrigger the build.
       - name: Self-host the APK on the site
         if: github.ref == 'refs/heads/main'
+        # A failed push must not take the release down with it: the APK is
+        # still attached to the release, and the site keeps serving the
+        # previous copy until the next run (or a manual publish) succeeds.
+        continue-on-error: true
         working-directory: .
         env:
           WEB_PUSH_TOKEN: ${{ secrets.WEB_PUSH_TOKEN }}
@@ -111,12 +115,22 @@ jobs:
           git config --global user.name "Traspotify CI"
           git config --global user.email "ci@traspotify.local"
           bash ci/publish-selfhosted-apk.sh "${{ steps.ver.outputs.name }}" android/out
-          git push origin HEAD:main
+          WEB_REPO="${WEB_REPO:-pheak9328-cmd/Traspotify}"
+          # The site deploys from the web repository, which is not always the
+          # one this build ran in, so push there explicitly when a token is
+          # available and to this repository either way.
           if [ -n "$WEB_PUSH_TOKEN" ]; then
-            git push "https://x-access-token:${WEB_PUSH_TOKEN}@github.com/${WEB_REPO:-pheak9328-cmd/Traspotify}.git" HEAD:main
+            WEB_URL="https://x-access-token:${WEB_PUSH_TOKEN}@github.com/${WEB_REPO}.git"
+            for ATTEMPT in 1 2 3; do
+              git fetch "$WEB_URL" main && git rebase FETCH_HEAD || git rebase --abort || true
+              git push "$WEB_URL" HEAD:main && break
+              echo "push attempt $ATTEMPT failed, retrying"
+              sleep 10
+            done
           else
             echo "::notice::WEB_PUSH_TOKEN not set — the site copy only updates if this repository is the one Vercel deploys from."
           fi
+          git push origin HEAD:main || echo "::notice::could not push the self-hosted copy to this repository" 
 
       - uses: actions/upload-artifact@v4
         with:

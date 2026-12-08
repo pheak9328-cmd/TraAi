@@ -139,7 +139,11 @@ self-host-apk:
   script:
     - git config --global user.name "Traspotify CI"
     - git config --global user.email "ci@traspotify.local"
-    - bash ci/publish-selfhosted-apk.sh "$TRASPOTIFY_VERSION" android/out
+    - git remote set-url origin "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    # Non-fatal: the APK is still in the job artifacts and on the release if
+    # the push is rejected (protected branch, expired token, a race).
+    - WEB_PUSH_TOKEN="$CI_JOB_TOKEN" WEB_PUSH_REMOTE=origin bash ci/publish-selfhosted-apk.sh "$TRASPOTIFY_VERSION" android/out || echo "self-host push skipped"
+  allow_failure: true
   artifacts:
     paths:
       - web/app/public/apk/
