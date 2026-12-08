@@ -1678,6 +1678,30 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_DISABLE_BLEND_EFFECTS, value).apply()
     }
 
+    /**
+     * One switch for every expensive surface at once.
+     *
+     * The three switches it sets are the ones that matter — no animation on the
+     * player's mesh, no page recorded into a layer for the glass to sample, and
+     * the glass in its performance mode — and they are the same three the frame
+     * budget reaches for on its own. It exists because a listener whose phone
+     * cannot hold a frame should not have to find them one at a time, and
+     * because "smooth" is a thing someone can decide they want more than they
+     * want the blur.
+     *
+     * Turning it off puts all three back, rather than leaving a mixture behind.
+     */
+    fun setMaxSmoothness(value: Boolean) {
+        setReduceAnimation(value)
+        setReduceDynamicBlur(value)
+        setGlassPerformance(value)
+        if (value) highPerformanceMode.value = false
+    }
+
+    /** Whether all three of [setMaxSmoothness]'s switches are already on. */
+    val maxSmoothness: Boolean
+        get() = reduceAnimation.value && reduceDynamicBlur.value && glassPerformance.value
+
     fun setReduceDynamicBlur(value: Boolean) {
         reduceDynamicBlur.value = value
         if (value) highPerformanceMode.value = false

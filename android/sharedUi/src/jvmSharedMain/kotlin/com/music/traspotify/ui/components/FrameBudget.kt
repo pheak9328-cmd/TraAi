@@ -32,16 +32,37 @@ object FrameBudget {
         internal set
 
     /**
+     * The second tier: frames are still being missed after [reduced] had
+     * everything cheap, so the surfaces that cost a whole extra draw pass go
+     * too — the page stops being recorded into a layer for the glass to sample
+     * (see `AppSettings.reduceDynamicBlur`) and the mesh's blur is cut again.
+     *
+     * This is the tier a phone that cannot hold 60Hz at all ends up in, and it
+     * is deliberately not a setting: it is what the app does when the numbers
+     * say it has to.
+     */
+    var severe: Boolean by mutableStateOf(false)
+        internal set
+
+    /**
      * Seeds the flag for hardware already known to be slow (see
      * `DeviceBudget`), so a 2 GB phone starts light instead of spending its
      * first second missing frames to find out.
      */
     fun seed(reduced: Boolean) {
         this.reduced = reduced
+        if (!reduced) severe = false
     }
 
     /** Set by the host's watchdog; there is no reason for anything else to. */
     fun setReduced(value: Boolean) {
         reduced = value
+        if (!value) severe = false
+    }
+
+    /** Set by the host's watchdog once [reduced] was not enough. */
+    fun setSevere(value: Boolean) {
+        severe = value
+        if (value) reduced = true
     }
 }

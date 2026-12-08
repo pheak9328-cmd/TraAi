@@ -143,6 +143,7 @@ import com.music.traspotify.data.NerdStats
 import com.music.traspotify.data.TrackLog
 import com.music.traspotify.perf.FrameWatchdog
 import com.music.traspotify.ui.components.FpsOverlay
+import com.music.traspotify.ui.components.FrameBudget
 import com.music.traspotify.data.innertube.InnertubeParser
 import com.music.traspotify.data.model.BrowseType
 import com.music.traspotify.data.model.HomeShelf
@@ -467,8 +468,19 @@ class MainActivity : AppCompatActivity() {
             val iosOverscrollFactory = rememberIosOverscrollFactory()
             val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
             val composeView = LocalView.current
-            LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
-                applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
+            // The second tier of the frame budget stops requesting a high
+            // refresh rate as well: on a phone whose panel has several modes,
+            // forcing one costs a display mode switch, and a device that is
+            // already missing frames does not need to be switched into a
+            // higher rate it cannot fill. Letting Android pick is the cheaper
+            // ask, and the readout above stays honest either way.
+            val frameBudgetSevere = FrameBudget.severe
+            LaunchedEffect(highPerformance, performanceRefreshRate, composeView, frameBudgetSevere) {
+                applyPerformanceMode(
+                    highPerformance && !frameBudgetSevere,
+                    performanceRefreshRate,
+                    composeView,
+                )
             }
             val darkTheme = when (theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -603,7 +615,13 @@ private fun TraspotifyApp(
     // with a different screen. What it drops is the sampling: the surfaces fill
     // solid (see [Modifier.liquidGlass]) and the whole-page layer recording
     // below goes with them, which is the part that costs a draw pass.
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlurSetting by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    // The listener's own switch, or the second tier of the frame budget
+    // (FrameBudget.severe): when the app still cannot hold its frame rate with
+    // the cheap blur on, the page stops being recorded into a layer for the
+    // glass to sample at all. That recording is a whole extra draw pass per
+    // frame, which is the most expensive thing a page can do here.
+    val reduceDynamicBlur = reduceDynamicBlurSetting || FrameBudget.severe
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val glassSamplesBackdrop = glassActive && !reduceDynamicBlur
     // What folds [GlassNavBar] between its expanded and inline shapes. Held here
@@ -2817,7 +2835,7 @@ private fun TraspotifyApp(
                 songMenuOrigin = LongPressOrigin.consume()
                 songMenuAnchor = MenuAnchor.consume()
                 songActions = queueSong
-                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+                if (!AppSettings.reduceDynamicBlur.value && !FrameBudget.severe && !playerLiveCanvas) playerBackdrop.capture()
             },
             // The enriched copy, not player.song — otherwise the menu
             // hides the album and artist rows even once their browse
@@ -2830,7 +2848,7 @@ private fun TraspotifyApp(
                 songActions = song
                 // Taken on the frame the menu opens on, which is long anyway,
                 // rather than on one of its spring's.
-                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+                if (!AppSettings.reduceDynamicBlur.value && !FrameBudget.severe && !playerLiveCanvas) playerBackdrop.capture()
             },
             // Pushed over whatever page is under the player, so back from it
             // returns there.
@@ -6449,7 +6467,8 @@ private fun FrostedMenuPanel(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlurSetting by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlur = reduceDynamicBlurSetting || FrameBudget.severe
     val shape = MaterialTheme.shapes.extraLarge
     Box(
         Modifier

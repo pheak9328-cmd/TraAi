@@ -249,6 +249,12 @@ fun SettingsScreen(
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val showFps by AppSettings.showFps.collectAsStateWithLifecycle()
+    // Recomputed from the three flows it stands for, so flipping one of them
+    // individually is reflected here rather than leaving a stale switch.
+    val reduceAnimationOn by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val reduceBlurOn by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val glassPerformanceOn by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val maxSmoothness = reduceAnimationOn && reduceBlurOn && glassPerformanceOn
     val bestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -1465,6 +1471,21 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.PERFORMANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.performance)) {
+            val maxSmoothnessTitle = stringResource(R.string.max_smoothness)
+            row(maxSmoothnessTitle, "smooth", "lag", "fps", "animation", "blur") {
+                SettingsRow(
+                    icon = SfIcons.Performance,
+                    title = maxSmoothnessTitle,
+                    subtitle = stringResource(R.string.max_smoothness_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = maxSmoothness,
+                            onCheckedChange = AppSettings::setMaxSmoothness,
+                        )
+                    },
+                    onClick = { AppSettings.setMaxSmoothness(!maxSmoothness) },
+                )
+            }
             val showFpsTitle = stringResource(R.string.show_fps)
             row(showFpsTitle, "fps", "frame", "jank", "smooth") {
                 SettingsRow(

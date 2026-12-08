@@ -48,8 +48,16 @@ fun FpsOverlay(modifier: Modifier = Modifier) {
     val jank = FrameStats.jankPercent
     val worstMs = FrameStats.worstMs
     val reduced = FrameStats.reduced
+    val severe = FrameStats.severe
 
-    val dot = if (reduced) Color(0xFFFF9F0A) else Color(0xFF34C759)
+    // Green: everything on. Amber: the cheap paths (tier one). Red: the page is
+    // no longer recorded into a layer for the glass to sample (tier two) —
+    // the last thing the app gives up to hold its frame rate.
+    val dot = when {
+        severe -> Color(0xFFFF453A)
+        reduced -> Color(0xFFFF9F0A)
+        else -> Color(0xFF34C759)
+    }
     Row(
         modifier = modifier
             .statusBarsPadding()

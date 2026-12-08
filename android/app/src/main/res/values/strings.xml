@@ -348,6 +348,8 @@
     <string name="eq_preset_custom">Custom</string>
     <string name="show_best_part">Best Part button</string>
     <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
+    <string name="max_smoothness">Smooth អតិបរមា</string>
+    <string name="max_smoothness_subtitle">បិទ animation, blur ផ្ទាល់រស់ និង glass ធ្ងន់ — សន្សំ frame ច្រើនជាងគេ</string>
     <string name="show_fps">បង្ហាញ FPS</string>
     <string name="show_fps_subtitle">FPS, frame ធ្លាក់ និង frame យឺតបំផុត នៅជ្រុងអេក្រង់</string>
     <string name="show_nerd_stats">Show stats for nerds</string>

@@ -35,13 +35,18 @@ object FrameStats {
     var reduced by mutableStateOf(false)
         internal set
 
-    fun publish(fps: Int, jankPercent: Int, worstMs: Float, reduced: Boolean) {
+    /** True once the second tier is on too — drawn as a red dot. */
+    var severe by mutableStateOf(false)
+        internal set
+
+    fun publish(fps: Int, jankPercent: Int, worstMs: Float, reduced: Boolean, severe: Boolean) {
         this.fps = fps
         this.jankPercent = jankPercent
         this.worstMs = worstMs
         this.reduced = reduced
+        this.severe = severe
     }
 
     /** Called when the loop stops, so a backgrounded app does not show a stale number. */
-    fun reset() = publish(0, 0, 0f, reduced)
+    fun reset() = publish(0, 0, 0f, reduced, severe)
 }

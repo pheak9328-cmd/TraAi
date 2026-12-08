@@ -143,8 +143,13 @@ internal fun MeshGradientBackground(
     // 40%-tighter blur radius costs a third less of the one full-screen blur
     // this screen ever runs.
     val budgetReduced = FrameBudget.reduced
+    val budgetSevere = FrameBudget.severe
     val motion = animated && !budgetReduced
-    val blur = if (budgetReduced) blurRadius * 0.6f else blurRadius
+    val blur = when {
+        budgetSevere -> blurRadius * 0.35f
+        budgetReduced -> blurRadius * 0.6f
+        else -> blurRadius
+    }
 
     val lastDrawn = remember { LastLegacyAmbientColors() }
     val held = remember(mix) {
