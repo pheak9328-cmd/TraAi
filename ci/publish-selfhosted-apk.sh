@@ -94,8 +94,13 @@ if git diff --cached --quiet; then
   echo "self-hosted APK already current for v$VERSION — nothing to commit"
   exit 0
 fi
-git -c user.name="Traspotify CI" -c user.email="ci@traspotify.local" \
-  commit -m "web: self-host Traspotify v$VERSION arm64 APK (\"$ARM64_SIZE\" bytes)"
+# The author has to be an account the host can recognise: Vercel refuses to
+# build a commit whose author it cannot match to a Git user ("couldn't find a
+# Git account for the commit author"). CI sets these from the account that
+# triggered the run; locally they default to the project's own.
+git -c user.name="${GIT_AUTHOR_NAME:-pheak9328-cmd}" \
+    -c user.email="${GIT_AUTHOR_EMAIL:-pheak9328@gmail.com}" \
+  commit -m "web: self-host Traspotify v$VERSION arm64 APK ($ARM64_SIZE bytes)"
 
 if [ -n "${WEB_PUSH_TOKEN:-}" ]; then
   echo "pushing the self-hosted APK so the site redeploys"

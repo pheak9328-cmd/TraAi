@@ -111,9 +111,11 @@ jobs:
         working-directory: .
         env:
           WEB_PUSH_TOKEN: ${{ secrets.WEB_PUSH_TOKEN }}
+          # Vercel only builds commits it can attribute to a Git account, so
+          # the self-host commit is authored by whoever triggered the run.
+          GIT_AUTHOR_NAME: ${{ github.actor }}
+          GIT_AUTHOR_EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
         run: |
-          git config --global user.name "Traspotify CI"
-          git config --global user.email "ci@traspotify.local"
           bash ci/publish-selfhosted-apk.sh "${{ steps.ver.outputs.name }}" android/out
           WEB_REPO="${WEB_REPO:-pheak9328-cmd/Traspotify}"
           # The site deploys from the web repository, which is not always the
