@@ -18,6 +18,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import okhttp3.OkHttpClient
 import com.music.traspotify.auth.AuthStore
 import com.music.traspotify.data.DebugLog
+import com.music.traspotify.perf.DeviceBudget
 import com.music.traspotify.data.YouTubeThumbnailFallback
 import com.music.traspotify.data.lyrics.LyricsTranslation
 import androidx.appcompat.app.AppCompatDelegate
@@ -67,6 +68,9 @@ class TraspotifyApplication : Application(), SingletonImageLoader.Factory, Confi
     @kotlin.OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        // What this phone can afford to draw, before anything below asks — the
+        // image loader's cache size and the settings defaults both read it.
+        DeviceBudget.measure(this)
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()
@@ -305,13 +309,18 @@ class TraspotifyApplication : Application(), SingletonImageLoader.Factory, Confi
             }
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizePercent(context, 0.25)
+                    // Scrolling is a decode budget, and a cover that is still in
+                    // memory costs none of it. A third of the heap instead of a
+                    // quarter is what keeps a fast fling through a long shelf
+                    // from re-decoding the same artwork on the way back up;
+                    // light hardware keeps the smaller cache it can afford.
+                    .maxSizePercent(context, if (DeviceBudget.isLight) 0.25 else 0.35)
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(150L * 1024 * 1024)
+                    .maxSizeBytes(250L * 1024 * 1024)
                     .build()
             }
             // Crisp 120ms cover reveal keeps fast scrolling fluid without harsh flicker.

@@ -1,150 +1,147 @@
 package com.music.traspotify.perf
 
-import android.view.Choreographer
-import android.view.View
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.platform.LocalView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.os.Handler
+import android.os.HandlerThread
+import android.view.FrameMetrics
+import android.view.Window
+import kotlin.math.max
+import kotlin.math.roundToInt
 import com.music.traspotify.ui.components.FrameBudget
 
 /**
- * Measures the frames this app actually draws and tells the shared UI when it
- * has stopped keeping up — see [FrameBudget].
+ * Measures the frames this app actually draws: how many per second, how many
+ * missed their vsync, and how long the worst of them took.
  *
- * A `Choreographer` callback is the only honest source for this: it is the same
- * vsync clock Compose draws on, so the interval between two callbacks is the
- * interval between two frames, including every frame that was dropped and
- * every animation that ran long. Nothing here reads timers, touches a view or
- * allocates per frame.
+ * The source is [android.view.Window.OnFrameMetricsAvailableListener], which
+ * Android feeds once for every frame the window really rendered. That matters
+ * more than it sounds:
  *
- * Two rules keep it from flapping:
+ *  - A `Choreographer` loop — the obvious way to write an FPS meter — *asks*
+ *    for a frame on every vsync, so it keeps the app from ever going idle and
+ *    reports the display's refresh rate rather than what the UI produced. This
+ *    listener is told about frames that were drawn, and nothing else.
+ *  - Nothing here runs on the main thread. The metrics arrive on this class's
+ *    own [HandlerThread], so measuring costs the frame it measures nothing at
+ *    all.
  *
- *  - A frame counts as missed when it overruns its vsync by [SLOW_FACTOR]; the
- *    vsync comes from the display, so a 120Hz phone is judged at 8.3ms and a
- *    60Hz one at 16.7ms.
- *  - The decision is re-taken only every [WINDOW] frames, and needs
- *    [DEGRADE_RATIO] of them missed to shed effects and [RECOVER_RATIO] to take
- *    them back. A single stutter during a page transition is not a verdict.
- *
- * Gaps longer than [RESUME_GAP_NANOS] mean the app was away (screen off, another
- * app), not that a frame took a quarter of a second: the window is dropped
- * rather than counted.
+ * The second job is the one the UI acts on: when a sustained share of a
+ * second's frames overrun their vsync, [FrameBudget] is flipped so the
+ * expensive surfaces drop to their cheap paths, and it flips back once the
+ * frames fit again. One measurement, one decision, and the readout on screen
+ * shows the same number the decision was taken from.
  */
-internal class FrameWatchdog(private val view: View) : Choreographer.FrameCallback {
+internal class FrameWatchdog {
 
-    private val choreographer = Choreographer.getInstance()
+    private var thread: HandlerThread? = null
+    private var handler: Handler? = null
+    private var attachedWindow: Window? = null
 
-    private var running = false
-    private var lastFrameNanos = 0L
-    private var expectedNanos = 16_666_667L
-    private var frames = 0
-    private var missed = 0
+    // The current one-second bucket.
+    private var bucketStartNanos = 0L
+    private var framesInBucket = 0
+    private var jankyInBucket = 0
+    private var worstNanos = 0L
 
-    fun start() {
-        if (running) return
-        running = true
-        lastFrameNanos = 0L
-        frames = 0
-        missed = 0
-        choreographer.postFrameCallback(this)
+    /** The vsync period, refreshed once a second in case the panel changed mode. */
+    private var frameIntervalNanos = 16_666_667.0
+
+    fun attach(window: Window) {
+        if (attachedWindow === window && handler != null) return
+        detach()
+
+        val handlerThread = HandlerThread("frame-watchdog").apply { start() }
+        val bucketHandler = Handler(handlerThread.looper)
+        thread = handlerThread
+        handler = bucketHandler
+        attachedWindow = window
+        bucketStartNanos = 0L
+        framesInBucket = 0
+        jankyInBucket = 0
+        worstNanos = 0L
+
+        readFrameInterval(window)
+        window.addOnFrameMetricsAvailableListener(listener, bucketHandler)
     }
 
-    fun stop() {
-        if (!running) return
-        running = false
-        choreographer.removeFrameCallback(this)
+    fun detach() {
+        attachedWindow?.let { window ->
+            runCatching { window.removeOnFrameMetricsAvailableListener(listener) }
+        }
+        attachedWindow = null
+        handler = null
+        thread?.quitSafely()
+        thread = null
+        FrameStats.reset()
     }
 
-    override fun doFrame(frameTimeNanos: Long) {
-        if (!running) return
-        // Re-posted first: the measurement below must never be able to stop the
-        // loop, or one bad frame would leave the app unmeasured until restart.
-        choreographer.postFrameCallback(this)
-        if (!view.isAttachedToWindow) {
-            stop()
+    private val listener = Window.OnFrameMetricsAvailableListener { window, metrics, _ ->
+        val total = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
+        val intendedVsync = metrics.getMetric(FrameMetrics.INTENDED_VSYNC)
+
+        if (bucketStartNanos == 0L) {
+            bucketStartNanos = intendedVsync
+            return@OnFrameMetricsAvailableListener
+        }
+
+        framesInBucket++
+        if (total > frameIntervalNanos) jankyInBucket++
+        if (total > worstNanos) worstNanos = total
+
+        val elapsed = intendedVsync - bucketStartNanos
+        if (elapsed < NANOS_PER_SECOND) return@OnFrameMetricsAvailableListener
+
+        readFrameInterval(window)
+        publish(elapsed)
+        bucketStartNanos = intendedVsync
+        framesInBucket = 0
+        jankyInBucket = 0
+        worstNanos = 0L
+    }
+
+    private fun publish(elapsedNanos: Long) {
+        val drawn = framesInBucket
+        // Nothing was drawn for a whole second: the UI is at rest, and the
+        // honest number is the rate the panel is running at, not zero. The
+        // budget decision is left alone — an idle second is not evidence that
+        // the expensive paths are affordable.
+        if (drawn == 0) {
+            FrameStats.publish(
+                fps = (NANOS_PER_SECOND / frameIntervalNanos).roundToInt(),
+                jankPercent = 0,
+                worstMs = 0f,
+                reduced = FrameBudget.reduced,
+            )
             return
         }
 
-        val previous = lastFrameNanos
-        lastFrameNanos = frameTimeNanos
-        if (previous == 0L) return
+        val fps = (drawn * NANOS_PER_SECOND / elapsedNanos.toDouble()).roundToInt()
+        val jankPercent = (jankyInBucket * 100.0 / drawn).roundToInt()
+        FrameStats.publish(
+            fps = max(0, fps),
+            jankPercent = jankPercent,
+            worstMs = (worstNanos / 1_000_000.0).toFloat(),
+            reduced = FrameBudget.reduced,
+        )
 
-        val delta = frameTimeNanos - previous
-        if (delta > RESUME_GAP_NANOS || delta < 0) {
-            frames = 0
-            missed = 0
-            return
-        }
-
-        // The display's own rate, asked every frame because the app requests a
-        // different one (see MainActivity.applyPerformanceMode) and the panel
-        // may switch modes underneath it.
-        view.display?.refreshRate?.takeIf { it > 1f }?.let {
-            expectedNanos = (1_000_000_000.0 / it).toLong()
-        }
-
-        frames++
-        if (delta > expectedNanos * SLOW_FACTOR) missed++
-        if (frames < WINDOW) return
-
-        val ratio = missed.toFloat() / frames
         if (!FrameBudget.reduced) {
-            if (ratio >= DEGRADE_RATIO) FrameBudget.setReduced(true)
-        } else if (ratio <= RECOVER_RATIO) {
+            if (jankPercent >= DEGRADE_JANK_PERCENT) FrameBudget.setReduced(true)
+        } else if (jankPercent <= RECOVER_JANK_PERCENT) {
             FrameBudget.setReduced(false)
         }
-        frames = 0
-        missed = 0
+    }
+
+    private fun readFrameInterval(window: Window) {
+        val refreshRate = window.decorView.display?.refreshRate ?: 0f
+        if (refreshRate > 1f) frameIntervalNanos = NANOS_PER_SECOND / refreshRate
     }
 
     private companion object {
-        /** Overrun that counts as a missed frame — 1.35 vsyncs is one drop. */
-        const val SLOW_FACTOR = 1.35
+        const val NANOS_PER_SECOND = 1_000_000_000.0
 
-        /** Frames per verdict. At 120Hz that is a fifth of a second. */
-        const val WINDOW = 24
+        /** A second in which this share of frames overran their vsync sheds effects. */
+        const val DEGRADE_JANK_PERCENT = 20
 
-        /** Share of a window that must be missed before effects are shed. */
-        const val DEGRADE_RATIO = 0.25f
-
-        /** Share that must be met before they come back. */
-        const val RECOVER_RATIO = 0.05f
-
-        /** A gap this long is the app having been away, not a slow frame. */
-        const val RESUME_GAP_NANOS = 200_000_000L
-    }
-}
-
-/**
- * Runs the watchdog for as long as this composition is on screen.
- *
- * Measuring only while the window is resumed is deliberate: a backgrounded app
- * is not drawing, so its vsyncs say nothing about how it will scroll, and the
- * callbacks would be a wakeup per frame for nothing.
- */
-@Composable
-internal fun FrameWatchdogHost() {
-    val view = LocalView.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(view, lifecycleOwner) {
-        val watchdog = FrameWatchdog(view)
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> watchdog.start()
-                Lifecycle.Event.ON_PAUSE -> watchdog.stop()
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            watchdog.start()
-        }
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            watchdog.stop()
-        }
+        /** A second this clean takes them back. */
+        const val RECOVER_JANK_PERCENT = 4
     }
 }

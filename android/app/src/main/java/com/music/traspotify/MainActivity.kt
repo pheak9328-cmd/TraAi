@@ -141,7 +141,8 @@ import com.music.traspotify.data.listentogether.ListenTogether
 import com.music.traspotify.data.listentogether.partyQueueIndexOf
 import com.music.traspotify.data.NerdStats
 import com.music.traspotify.data.TrackLog
-import com.music.traspotify.perf.FrameWatchdogHost
+import com.music.traspotify.perf.FrameWatchdog
+import com.music.traspotify.ui.components.FpsOverlay
 import com.music.traspotify.data.innertube.InnertubeParser
 import com.music.traspotify.data.model.BrowseType
 import com.music.traspotify.data.model.HomeShelf
@@ -430,6 +431,25 @@ internal fun inPageOrder(shown: List<String>, page: List<String>): Boolean {
 
 
 class MainActivity : AppCompatActivity() {
+
+    /**
+     * What the FPS readout shows and what the UI reacts to — see
+     * [FrameWatchdog]. Attached while this window is in front and detached the
+     * moment it is not: a paused app draws nothing, and sampling it would be a
+     * thread and a listener for no answer.
+     */
+    private val frameWatchdog = FrameWatchdog()
+
+    override fun onResume() {
+        super.onResume()
+        frameWatchdog.attach(window)
+    }
+
+    override fun onPause() {
+        frameWatchdog.detach()
+        super.onPause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -496,6 +516,10 @@ class MainActivity : AppCompatActivity() {
                         windowHeight = maxHeight,
                         appBackdrop = appBackdrop,
                     )
+                    // The FPS readout rides above everything, including the
+                    // player and its dialogs — it is instrumentation, not a
+                    // surface — and takes no touches.
+                    FpsOverlay(Modifier.align(Alignment.TopEnd))
                 }
                 }
             }
@@ -569,10 +593,6 @@ private fun TraspotifyApp(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    // Measures the frames this screen actually draws and lets the shared UI
-    // shed its most expensive effects when they stop landing on time — see
-    // FrameWatchdog and FrameBudget.
-    FrameWatchdogHost()
     val hazeState = remember { HazeState() }
     // Recording the backdrop layer costs a draw pass, so it only runs when a
     // liquid-glass surface (the nav bar or artwork-page back button) can sample it.

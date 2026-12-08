@@ -248,6 +248,7 @@ fun SettingsScreen(
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
+    val showFps by AppSettings.showFps.collectAsStateWithLifecycle()
     val bestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -1464,6 +1465,21 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.PERFORMANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.performance)) {
+            val showFpsTitle = stringResource(R.string.show_fps)
+            row(showFpsTitle, "fps", "frame", "jank", "smooth") {
+                SettingsRow(
+                    icon = SfIcons.Performance,
+                    title = showFpsTitle,
+                    subtitle = stringResource(R.string.show_fps_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = showFps,
+                            onCheckedChange = AppSettings::setShowFps,
+                        )
+                    },
+                    onClick = { AppSettings.setShowFps(!showFps) },
+                )
+            }
             val highPerformanceModeTitle = stringResource(R.string.high_performance_mode)
             row(highPerformanceModeTitle, "frame rate", "refresh rate", "hz", "battery", "smooth") {
                 SettingsRow(
