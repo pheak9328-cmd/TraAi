@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import com.music.traspotify.ui.components.ShelfRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -706,7 +707,14 @@ internal fun Shelf(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             leadingCard?.let { card -> item(key = "leading") { card() } }
-            items(shelf.items) { item ->
+            // Keyed by the card's own id (video or browse id, falling back to
+            // its title), so a shelf that refreshes keeps the cards that did
+            // not change instead of rebuilding every row. The index keeps the
+            // key unique when YouTube lists the same id twice in one shelf.
+            itemsIndexed(
+                shelf.items,
+                key = { index, item -> "${item.videoId ?: item.browseId ?: item.title}#$index" },
+            ) { _, item ->
                 if (shelf.layout == ShelfLayout.VIDEO) {
                     VideoShelfCard(
                         item = item,

@@ -607,8 +607,19 @@ object InnertubeParser {
         val playlistScope = scope.o("musicPlaylistShelfContinuation")
             ?: appended?.takeIf { scope === it }
             ?: collectRenderers(scope, "musicPlaylistShelfRenderer").firstOrNull()
-        val suggestionShelves = collectRenderers(scope, "musicShelfRenderer")
-            .filter { it.o("title").runs() == "Suggestions" }
+        // Not by its title alone: "Suggestions" is English, and a phone set to
+        // Khmer — or any other language — gets that heading translated, which
+        // used to hide the shelf completely and drop suggestions from the
+        // page. The structural difference is what actually tells them apart: a
+        // row that is really in the playlist carries a `playlistSetVideoId`
+        // inside its `playlistItemData`, and a suggested row does not. The
+        // English title is still preferred when it is there, so nothing changes
+        // for a label that happens to match.
+        val songShelves = collectRenderers(scope, "musicShelfRenderer")
+        val listedAsSuggestions = songShelves.filter { it.o("title").runs() == "Suggestions" }
+        val suggestionShelves = listedAsSuggestions.ifEmpty {
+            songShelves.filterNot { shelf -> shelf.rowsAreInPlaylist() }
+        }
         if (playlistScope == null && suggestionShelves.isEmpty()) return null
 
         val pageCredit = pageCredit(root)
@@ -630,6 +641,16 @@ object InnertubeParser {
         val token = playlistScope?.let { continuationToken(it) }
         return PlaylistShelfPage(songs, suggested, token)
     }
+
+    /**
+     * Whether a shelf's rows are rows *of* the playlist, read off the data
+     * rather than off the heading above them: only a row actually in the
+     * playlist carries a `playlistSetVideoId`, which is the id "remove from
+     * playlist" needs. A shelf with no such row is somebody else's list.
+     */
+    private fun JsonElement.rowsAreInPlaylist(): Boolean =
+        collectRenderers(this, "musicResponsiveListItemRenderer")
+            .any { it.o("playlistItemData").s("playlistSetVideoId") != null }
 
     /** One page of saved library cards, plus the token for the next page. */
     data class LibraryItemPage(val items: List<ShelfItem>, val continuation: String?)

@@ -38,16 +38,29 @@ object AutomixModels {
     class Model(val fileName: String, val bytes: Long, val sha256: String)
 
     /**
-     * The weights come from the latest app release, attached as
-     * `model_<file>` so they list below the APKs. Every release must attach
-     * both files under those names, or Automix cannot download them until one
-     * does (the update checker only picks up `.apk` assets, so they never
-     * confuse it). A copy is only kept if it matches the size and SHA-256
-     * below, so new weights need a new app version, not just new assets. On
-     * disk they keep the plain names.
+     * Where the weights come from, in the order they are tried.
+     *
+     * **Our own site first.** The same two files are served from
+     * `traspotify.vercel.app/models/` — byte for byte the files the release
+     * carries, same sizes and same SHA-256 — and they are served with
+     * `accept-ranges` and a year-long immutable cache, so a retry resumes and a
+     * phone that fetched them once never fetches them again. This is the copy
+     * that has to work: the app's own domain cannot be suspended out from under
+     * it by a hosting account going away, which is exactly what a download link
+     * into somebody's GitHub releases depends on.
+     *
+     * **The GitHub release remains as the fallback**, attached as
+     * `model_<file>` so it lists below the APKs (the update checker only picks
+     * up `.apk` assets, so they never confuse it) — useful if the site is down
+     * or blocked, and the way an older build without this change still gets
+     * them. A copy is only kept if it matches the size and SHA-256 below, so
+     * new weights need a new app version, not just new assets, and a bad
+     * mirror cannot poison the cache. On disk they keep the plain names.
      */
-    private const val RELEASE_URL =
-        "https://github.com/pheak9328-cmd/TraAi/releases/latest/download/model_"
+    private val MODEL_URLS = listOf(
+        "https://traspotify.vercel.app/models/",
+        "https://github.com/pheak9328-cmd/TraAi/releases/latest/download/model_",
+    )
 
     val BEAT = Model(
         BeatTracker.MODEL_ASSET,
@@ -190,8 +203,24 @@ object AutomixModels {
 
     private fun fetch(model: Model, progress: (Long) -> Unit) {
         val target = fileFor(model) ?: return
+        var last: IOException? = null
+        for (base in MODEL_URLS) {
+            try {
+                fetchFrom(model, target, base, progress)
+                return
+            } catch (e: IOException) {
+                // One mirror being unreachable, rate-limited or serving the
+                // wrong bytes is the reason there is more than one.
+                Log.w(TAG, "Fetch from $base failed: ${e.message}")
+                last = e
+            }
+        }
+        throw last ?: IOException("No mirror for ${model.fileName}")
+    }
+
+    private fun fetchFrom(model: Model, target: File, base: String, progress: (Long) -> Unit) {
         val part = File(target.parentFile, "${model.fileName}.part")
-        val url = RELEASE_URL + model.fileName
+        val url = base + model.fileName
         val request = Request.Builder().url(url).build()
         Log.i(TAG, "Fetching $url")
         Http.client.newCall(request).execute().use { response ->

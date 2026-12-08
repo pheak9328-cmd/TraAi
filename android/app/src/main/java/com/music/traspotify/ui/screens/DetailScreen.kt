@@ -856,7 +856,13 @@ fun DetailScreen(
             }
 
             // Albums / Singles & EPs carousels (artist pages).
-            items(page.sections) { shelf ->
+            // Keyed so a section keeps its identity when the page reloads and
+            // its carousels are rebuilt: without one, Compose keys rows by
+            // position, and every card in every row re-lays out on each
+            // refresh. The index is part of the key because an artist page can
+            // list two sections under the same heading ("Albums" twice, once
+            // for the artist and once for "Appears on").
+            itemsIndexed(page.sections, key = { index, shelf -> "${shelf.title}#$index" }) { _, shelf ->
                 val canShowAll = shelf.items.size > ARTIST_ROW_MAX_ITEMS
                 val displayItems = remember(shelf.items) {
                     if (canShowAll) shelf.items.take(ARTIST_ROW_MAX_ITEMS) else shelf.items

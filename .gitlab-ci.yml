@@ -1,0 +1,184 @@
+# GitLab CI mirror of .github/workflows/traspotify-apk.yml.
+#
+# Everything Traspotify needs to ship used to live behind one GitHub account, so
+# losing that login meant losing the build too. These jobs are self-contained:
+# the SDK is installed from Google's command-line tools inside the job (no
+# dependency on a prebuilt runner image's contents), the APKs are signed with
+# the fixed debug key committed at android/ci/debug.keystore, and the release
+# artifacts are kept on GitLab. Nothing here needs a GitHub token.
+#
+# Set up on gitlab.com:
+#   1. push this repository to a GitLab project (any namespace you keep);
+#   2. a runner with the docker executor (gitlab.com's shared runners work);
+#   3. optional CI/CD variables:
+#        VERCEL_TOKEN       – lets the deploy job push the site to Vercel
+#        VERCEL_ORG_ID      – from `vercel link` (.vercel/project.json)
+#        VERCEL_PROJECT_ID  – project prj_Qx3GFHlqqsP7RKSv1M7dcqVRmha3
+#        WEB_PUSH_TOKEN     – PAT, only if you keep the GitHub mirror running too
+#   4. run a pipeline: the `build-apk` job starts on any push touching android/.
+#
+# The GitHub workflow can stay in place; the two are interchangeable.
+
+stages:
+  - build
+  - publish
+
+variables:
+  # Keep Gradle from ballooning memory on a 4 GB shared runner; the build needs
+  # about 3 GB of heap plus the Kotlin daemon.
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true"
+  ANDROID_SDK_ROOT: "$CI_PROJECT_DIR/.android-sdk"
+  ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
+  ANDROID_PLATFORM: "android-37"
+  ANDROID_BUILD_TOOLS: "36.0.0"
+  ANDROID_NDK: "27.0.12077973"
+  CMAKE: "3.22.1"
+  # The signature every release must share, or Android refuses the in-app
+  # update over the previous install. Verified below.
+  EXPECTED_SIGNER: "1b04c6c6db3598c136aed5537577a847924a0551e0ada65b8f4065d286d5048f"
+  GIT_DEPTH: "20"
+
+default:
+  image: eclipse-temurin:17-jdk
+  # A cold SDK install plus a full R8 build takes ~11–15 min on the GitHub
+  # runners; leave room for a slow one.
+  timeout: 110m
+  cache:
+    key:
+      files:
+        - android/build.gradle.kts
+        - android/app/build.gradle.kts
+        - android/gradle/wrapper/gradle-wrapper.properties
+    paths:
+      - .android-sdk/
+      - .gradle/
+      - android/.gradle/
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends curl unzip git python3 > /dev/null
+    - df -h / | tail -1
+
+build-apk:
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - android/**/*
+        - ci/**/*
+        - .gitlab-ci.yml
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  script:
+    - echo "Installing Android SDK (this is the slow step on a cold cache)"
+    - mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
+    - curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+    - unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools
+    - mv /tmp/cmdline-tools/cmdline-tools "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+    - export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$PATH"
+    - yes | sdkmanager --licenses > /dev/null 2>&1 || true
+    - sdkmanager "platforms;$ANDROID_PLATFORM" "build-tools;$ANDROID_BUILD_TOOLS" "cmake;$CMAKE" "ndk;$ANDROID_NDK" "platform-tools"
+    - cd android
+    - echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+    # Same fixed key as the GitHub workflow: in-app updates depend on it.
+    - mkdir -p ~/.android
+    - cp ci/debug.keystore ~/.android/debug.keystore
+    - sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true/' gradle.properties
+    - printf '\nkotlin.daemon.jvmargs=-Xmx2g\norg.gradle.workers.max=2\n' >> gradle.properties
+    - chmod +x gradlew
+    - VN=$(grep -oP 'traspotifyVersionName"\]\s*=\s*"\K[^"]+' build.gradle.kts)
+    - echo "TRASPOTIFY_VERSION=$VN" | tee version.env
+    - echo "Building Traspotify v$VN"
+    - ./gradlew :app:assembleProdRelease --stacktrace --max-workers=2
+    - mkdir -p out
+    - cp app/build/outputs/apk/prod/release/*universal*.apk "out/Traspotify-v$VN.apk" 2>/dev/null || cp app/build/outputs/apk/prod/release/*.apk "out/Traspotify-v$VN.apk"
+    - cp "out/Traspotify-v$VN.apk" out/Traspotify.apk
+    - |
+      for ABI in arm64-v8a armeabi-v7a; do
+        SRC=$(ls app/build/outputs/apk/prod/release/*"$ABI"*.apk 2>/dev/null | head -1)
+        if [ -z "$SRC" ]; then
+          echo "missing $ABI split APK for the release"
+          exit 1
+        fi
+        cp "$SRC" "out/Traspotify-v${VN}_$ABI.apk"
+      done
+    # Automix weights travel with the release too (a mirror, not the app's
+    # primary source — AutomixModels downloads from the site first).
+    - cp ../web/app/public/models/beat_this_final0_q8.onnx out/model_beat_this_final0_q8.onnx
+    - cp ../web/app/public/models/vocals_umxhq_int8.onnx out/model_vocals_umxhq_int8.onnx
+    - ls -l out/
+    - APKSIGNER=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner | sort -V | tail -1)
+    - |
+      for APK in out/Traspotify-v*.apk out/Traspotify.apk; do
+        ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | grep -oP 'certificate SHA-256 digest: \K[0-9a-f]+' | head -1)
+        echo "$APK expected: $EXPECTED_SIGNER actual: $ACTUAL"
+        if [ "$ACTUAL" != "$EXPECTED_SIGNER" ]; then
+          echo "$APK was NOT signed with the fixed CI key — in-app updates would break."
+          exit 1
+        fi
+      done
+  artifacts:
+    name: "Traspotify-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - android/out/
+      - android/version.env
+    expire_in: 90 days
+    reports:
+      dotenv: android/version.env
+
+# Keep the site's own copy of the APK in step with the build, so /download never
+# redirects into a GitHub release asset.
+self-host-apk:
+  stage: publish
+  needs: ["build-apk"]
+  rules:
+    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - android/**/*
+        - ci/**/*
+  script:
+    - git config --global user.name "Traspotify CI"
+    - git config --global user.email "ci@traspotify.local"
+    - bash ci/publish-selfhosted-apk.sh "$TRASPOTIFY_VERSION" android/out
+  artifacts:
+    paths:
+      - web/app/public/apk/
+    expire_in: 90 days
+
+deploy-site:
+  stage: publish
+  needs: ["self-host-apk"]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $VERCEL_TOKEN'
+      changes:
+        - web/**/*
+        - ci/**/*
+        - android/**/*
+  script:
+    - cd web
+    - npx --yes vercel@latest pull --yes --environment=production --token "$VERCEL_TOKEN" || true
+    - npx --yes vercel@latest deploy --prod --token "$VERCEL_TOKEN" --yes
+  environment:
+    name: production
+    url: https://traspotify.vercel.app
+
+# A GitLab release carrying the same files the GitHub release has, so the
+# binaries are downloadable from the repository you actually build in.
+release:
+  stage: publish
+  needs: ["build-apk"]
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  script:
+    - echo "Creating release $CI_COMMIT_TAG"
+  release:
+    tag_name: "$CI_COMMIT_TAG"
+    name: "Traspotify $CI_COMMIT_TAG"
+    description: "Android APK (arm64-v8a / armeabi-v7a / universal), signed with the fixed CI key. Automix weights attached."
+    assets:
+      links:
+        - name: "Traspotify.apk (universal)"
+          url: "https://traspotify.vercel.app/apk/traspotify-arm64.apk"
+        - name: "Download page"
+          url: "https://traspotify.vercel.app/download"

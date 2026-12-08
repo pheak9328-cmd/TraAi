@@ -1,6 +1,9 @@
 // Direct 1-click APK download & live release metadata endpoint for Traspotify & Tra Create.
-// Redirects directly to the latest binary .apk asset so users download immediately without
-// ever visiting a GitHub web page.
+// Serves the binary from our own domain whenever we have a copy, so the button
+// keeps working even when a hosting account behind one of the mirrors goes away.
+// Only falls back to a GitHub release asset for ABIs we do not self-host.
+
+const SITE = 'https://traspotify.vercel.app';
 
 const APPS = {
   traspotify: {
@@ -12,8 +15,20 @@ const APPS = {
     // libraries. Every phone made since ~2017 is arm64, so that is what the
     // button serves; `?abi=universal` stays reachable for the rest.
     abiSuffix: { arm64: '_arm64-v8a', armv7: '_armeabi-v7a' },
+    // Our own copy of the current release, committed under
+    // web/app/public/apk/ and served straight from this domain (Vercel CDN,
+    // immutable cache, no redirect, no third party in the path).
+    // `ci/publish-selfhosted-apk.sh` refreshes it on every release; the size
+    // and version below are rewritten by the same script.
+    selfHosted: {
+      arm64: {
+        path: '/apk/traspotify-arm64.apk',
+        sizeBytes: 36290010,
+        version: 'v1.10.22',
+      },
+    },
     fallbackVersion: 'v1.10.22',
-    fallbackSizeBytes: 36290006,
+    fallbackSizeBytes: 36290010,
     fallbackUrl:
       'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.22/Traspotify-v1.10.22_arm64-v8a.apk',
     // Used when the API call fails and the visitor asked for ?abi=universal
@@ -74,8 +89,25 @@ function pickApk(assets, app, abi) {
   );
 }
 
-async function resolveLatestRelease(appKey, abi = 'arm64') {
-  const app = APPS[appKey] || APPS.traspotify;
+function selfHosted(app, appKey, abi) {
+  const copy = app.selfHosted?.[abi];
+  if (!copy) return null;
+  return {
+    app: appKey,
+    name: app.name,
+    version: copy.version || app.fallbackVersion,
+    filename: copy.path.split('/').pop(),
+    sizeBytes: copy.sizeBytes,
+    sizeLabel: formatMb(copy.sizeBytes),
+    publishedAt: null,
+    // Relative on purpose: the redirect stays on whatever host served the
+    // request, so no extra DNS/TLS hop to another origin.
+    directUrl: copy.path,
+    mirror: 'self',
+  };
+}
+
+async function fromGitHub(app, appKey, abi) {
   const abiFallback = app.fallbackByAbi?.[abi];
   const fallbackSize = abiFallback?.sizeBytes || app.fallbackSizeBytes;
   const fallback = {
@@ -87,6 +119,7 @@ async function resolveLatestRelease(appKey, abi = 'arm64') {
     sizeLabel: formatMb(fallbackSize),
     publishedAt: null,
     directUrl: abiFallback?.url || app.fallbackUrl,
+    mirror: 'release-pinned',
   };
 
   try {
@@ -113,10 +146,19 @@ async function resolveLatestRelease(appKey, abi = 'arm64') {
       sizeLabel: formatMb(apk.size || app.fallbackSizeBytes),
       publishedAt: data.published_at || null,
       directUrl: apk.browser_download_url,
+      mirror: 'release',
     };
   } catch {
     return fallback;
   }
+}
+
+async function resolveLatestRelease(appKey, abi = 'arm64') {
+  const app = APPS[appKey] || APPS.traspotify;
+  // Self-hosted first: it is our own domain, one hop, and it cannot be taken
+  // away with somebody else's account. GitHub is only consulted for the ABIs
+  // we do not keep a copy of.
+  return selfHosted(app, appKey, abi) || (await fromGitHub(app, appKey, abi));
 }
 
 export default async function handler(req, res) {
@@ -147,6 +189,10 @@ export default async function handler(req, res) {
       sizeLabel: info.sizeLabel,
       publishedAt: info.publishedAt,
       abi,
+      mirror: info.mirror,
+      // Absolute, so a caller on another origin can link straight to the
+      // binary on our own host — one request, no redirect and no third party.
+      directUrl: info.directUrl.startsWith('/') ? `${SITE}${info.directUrl}` : info.directUrl,
       downloadUrl:
         appKey === 'tracreate'
           ? '/api/download?app=tracreate'
@@ -154,7 +200,7 @@ export default async function handler(req, res) {
     });
   }
 
-  // Redirect directly to the binary APK download URL (no GitHub web UI shown).
+  // 302 to the binary (same origin for the self-hosted copy, no GitHub web UI).
   res.setHeader('Cache-Control', 'public, s-maxage=180, stale-while-revalidate=600');
   res.setHeader('Location', info.directUrl);
   return res.status(302).end();

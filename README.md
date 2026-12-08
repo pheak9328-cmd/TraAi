@@ -6,7 +6,7 @@ Traspotify is a music client project with Android phone, Android TV, and Wear OS
 
 - [`android/`](android/): Kotlin/Jetpack Compose apps, shared Kotlin Multiplatform UI and logic, and native audio/analysis code.
 - [`web/`](web/README.md): React web player, browser extension, and shared page-to-extension bridge.
-- [GitHub releases](https://github.com/pheak9328-cmd/TraAi/releases): installable Android APKs and release assets.
+- [traspotify.vercel.app/download](https://traspotify.vercel.app/download): installable Android APKs, served straight from our own domain.
 
 ## Build Android
 
@@ -22,7 +22,30 @@ Other app targets are in the `:tv` and `:wearos` Gradle modules. Local signing k
 
 ## APK builds and user updates
 
-Pushes to `main` automatically build and publish a versioned GitHub Release. The in-app update notice is still controlled separately: users see it only after an administrator publishes an active update in the site's `/admin` dashboard. The app does not show an automatic popup or install updates silently; users must choose to download and install.
+Pushes to `main` automatically build the APKs and publish them two ways: the
+arm64 split is committed to `web/app/public/apk/` and served from
+`https://traspotify.vercel.app/apk/traspotify-arm64.apk` (that is what the
+download button and `/api/download` hand out), and the full set is also attached
+to a tagged release. `ci/publish-selfhosted-apk.sh` keeps the site's copy and
+the version/size constants in `web/api/download.js` in step with each build, so
+the download never depends on a third-party hosting account staying reachable.
+
+The same pipeline exists twice and either one is enough:
+
+- `.github/workflows/traspotify-apk.yml` — GitHub Actions;
+- `.gitlab-ci.yml` — GitLab CI (`build-apk` → `self-host-apk` → `deploy-site`,
+  plus a GitLab release on tags). It installs the SDK from Google's
+  command-line tools inside the job, so it needs no GitHub token or GitHub
+  account at all.
+
+Automix weights are downloaded by the app from the site first
+(`https://traspotify.vercel.app/models/…`, byte-identical to the release copies,
+same SHA-256) and only fall back to a release asset if that fails.
+
+The in-app update notice is still controlled separately: users see it only after
+an administrator publishes an active update in the site's `/admin` dashboard.
+The app does not show an automatic popup or install updates silently; users must
+choose to download and install.
 
 ## Build the web workspace
 

@@ -270,7 +270,7 @@ class TraspotifyApplication : Application(), SingletonImageLoader.Factory, Confi
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "Traspotify/${BuildConfig.VERSION_NAME} (Android; +https://github.com/pheak9328-cmd/TraAi)",
+                            "Traspotify/${BuildConfig.VERSION_NAME} (Android; +https://traspotify.vercel.app)",
                         )
                         .build(),
                 )

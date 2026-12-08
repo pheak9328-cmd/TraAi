@@ -2097,7 +2097,12 @@ internal fun LyricsPanel(
         ),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        itemsIndexed(lines) { index, line ->
+        // Keyed per line rather than by position: a lyric sheet re-times and
+        // re-translates itself while it is on screen, and a positional key
+        // makes every row below a change rebuild with it. The time stamp holds
+        // a line's identity across those updates; the index keeps the key
+        // unique for the gap rows that share a time stamp.
+        itemsIndexed(lines, key = { index, line -> "${line.timeMs}#$index" }) { index, line ->
             if (!isSynced && isGeniusSectionHeader(line.text)) {
                 val sectionTitle = line.text.removePrefix("[").removeSuffix("]").trim()
                 Column(

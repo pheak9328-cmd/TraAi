@@ -86,7 +86,7 @@ object LastFM {
         extra: Map<String, String> = emptyMap(),
         format: String = "json",
     ) {
-        headers.append(HttpHeaders.UserAgent, "Traspotify (https://github.com/pheak9328-cmd/TraAi)")
+        headers.append(HttpHeaders.UserAgent, "Traspotify (https://traspotify.vercel.app)")
         val paramsForSig =
             mutableMapOf(
                 "method" to method,

@@ -1977,8 +1977,10 @@ fun SettingsScreen(
                         textDecoration = TextDecoration.Underline,
                     ),
                 )
-                withLink(LinkAnnotation.Url("https://github.com/pheak9328-cmd/TraAi", linkStyles)) {
-                    append("GitHub")
+                // The download page, not a repository: the site is the one
+                // address that survives a hosting account going away.
+                withLink(LinkAnnotation.Url("https://traspotify.vercel.app/download", linkStyles)) {
+                    append("Download")
                 }
                 append("  ")
                 withLink(LinkAnnotation.Url("https://discord.gg/pDdKfrdHY6", linkStyles)) {

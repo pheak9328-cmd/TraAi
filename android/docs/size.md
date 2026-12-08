@@ -77,7 +77,7 @@
 
 ```bash
 curl -sSL -o /tmp/t.apk \
-  https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.18/Traspotify.apk
+  https://traspotify.vercel.app/api/download?abi=universal
 python3 - <<'EOF'
 import zipfile, collections
 z = zipfile.ZipFile('/tmp/t.apk'); g = collections.Counter(); tot = 0

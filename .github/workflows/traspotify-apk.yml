@@ -97,6 +97,27 @@ jobs:
             fi
           done
           ls -l out/
+      # Put the APK on our own domain as well, so /download and /api/download
+      # never have to redirect into a release asset — the button keeps working
+      # even if this repository (or the account that owns it) ever goes away.
+      # The commit only touches web/, which is not in this workflow's path
+      # filter, so it cannot retrigger the build.
+      - name: Self-host the APK on the site
+        if: github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          WEB_PUSH_TOKEN: ${{ secrets.WEB_PUSH_TOKEN }}
+        run: |
+          git config --global user.name "Traspotify CI"
+          git config --global user.email "ci@traspotify.local"
+          bash ci/publish-selfhosted-apk.sh "${{ steps.ver.outputs.name }}" android/out
+          git push origin HEAD:main
+          if [ -n "$WEB_PUSH_TOKEN" ]; then
+            git push "https://x-access-token:${WEB_PUSH_TOKEN}@github.com/${WEB_REPO:-pheak9328-cmd/Traspotify}.git" HEAD:main
+          else
+            echo "::notice::WEB_PUSH_TOKEN not set — the site copy only updates if this repository is the one Vercel deploys from."
+          fi
+
       - uses: actions/upload-artifact@v4
         with:
           name: Traspotify-APK
@@ -115,7 +136,8 @@ jobs:
             * Download `Traspotify.apk` below and install (allow "install unknown apps").
             * Uninstall any older Traspotify first if the signature differs.
             * The in-app notice appears only after Admin publishes it in the dashboard; the app never installs automatically.
-            * `model_*.onnx` are the Automix weights the app fetches on first use.
+            * `model_*.onnx` are the Automix weights. The app fetches them from https://traspotify.vercel.app/models/ first and only uses these copies as a fallback.
+            * The download button serves the arm64 build from https://traspotify.vercel.app/apk/traspotify-arm64.apk — the assets here are the mirror.
           files: |
             android/out/Traspotify.apk
             android/out/Traspotify-v*.apk
