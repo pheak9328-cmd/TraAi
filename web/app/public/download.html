@@ -222,7 +222,15 @@ fetch('/api/download?info=1&abi=arm64')
     if(d.sizeLabel) parts.push(d.sizeLabel);
     parts.push('ទាញយកផ្ទាល់');
     document.getElementById('dl-meta').textContent = parts.join(' · ');
-    if(d.downloadUrl) document.getElementById('dl-btn').href = d.downloadUrl;
+    // Straight at the binary on this same origin: no hop through
+    // /api/download, so the click is one request and cannot be stalled by a
+    // function cold start.
+    var href = d.directUrl || d.downloadUrl;
+    if(href) {
+      var btn = document.getElementById('dl-btn');
+      btn.href = href;
+      btn.setAttribute('download', 'Traspotify.apk');
+    }
   })
   .catch(function(){});
 </script>
