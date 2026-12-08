@@ -1,4 +1,4 @@
-# ការធ្វើឱ្យ Traspotify រលូន (v1.10.19)
+# ការធ្វើឱ្យ Traspotify រលូន (v1.10.19 → v1.10.20)
 
 «រលូន» មានន័យថា **រាល់ frame ត្រូវចេញទាន់ពេល**។ ឯកសារនេះកត់ត្រាអ្វីដែលយើងបានធ្វើ
 នៅ v1.10.19 និងអ្វីដែលមានស្រាប់តាំងពីមុន។
@@ -36,7 +36,28 @@
 | `reduceDynamicBlur` | បិទ | **បើក** (គ្មាន live backdrop sampling) |
 | `glassPerformance` | បិទ | **បើក** |
 
-### ២.២ `FrameWatchdog` — វាស់ frame ពិត ហើយបន្ថយភ្លាម
+### ២.២ FPS នៅលើអេក្រង់ (v1.10.20)
+
+ជ្រុងខាងស្តាំខាងលើ បង្ហាញ៖
+
+```
+● 118 FPS · 2% · 11.4ms
+```
+
+- **FPS** — frame ដែលគូរបានក្នុង ១ វិនាទីចុងក្រោយ
+- **%** — ភាគរយ frame ដែលធ្លាក់ vsync
+- **ms** — frame យឺតបំផុតក្នុងវិនាទីនោះ
+- **ចំណុចពណ៌** — បៃតង = ធម្មតា · លឿង = smooth mode កំពុងធ្វើការ
+
+បើក/បិទបានក្នុង Settings → Performance → «បង្ហាញ FPS» (default បើក)។
+
+**ហេតុអ្វីប្រើ `Window.OnFrameMetricsAvailableListener` មិនមែន `Choreographer`:**
+meter បែប Choreographer *សុំ* frame មួយរាល់ vsync ដូច្នេះ app មិនដែលទំនេរ
+ហើយលេខដែលបានគឺ refresh rate របស់អេក្រង់ មិនមែនអ្វីដែល UI គូរទេ។
+FrameMetrics ប្រាប់តែ frame ដែល *គូរពិត* ហើយមកលើ thread ដោយឡែក
+(`HandlerThread`) ដូច្នេះការវាស់មិនយកពេលពី frame ដែលវាវាស់។
+
+### ២.៣ `FrameWatchdog` — វាស់ frame ពិត ហើយបន្ថយភ្លាម
 
 `android/app/src/main/java/com/music/traspotify/perf/FrameWatchdog.kt` +
 `sharedUi/.../ui/components/FrameBudget.kt`
@@ -56,6 +77,14 @@
 | Mesh gradient | រសាត់/ផ្លាស់ពណ៌ | **នៅស្ងៀម + blur 0.6×** |
 
 រូបរាងដូចដើម ព្រោះ blur ធំលាក់ភាពខុសគ្នានៃ resolution ។
+
+### ២.៤ អ្វីដែលបន្ថែមសម្រាប់ការអូស (v1.10.20)
+
+| ការផ្លាស់ប្តូរ | ហេតុអ្វី |
+|---|---|
+| Coil memory cache `0.25 → 0.35` នៃ heap (ឧបករណ៍ធម្មតា) | រូបភាពនៅក្នុង memory = គ្មាន decode ពេលអូសត្រឡប់; ឧបករណ៍ខ្សោយរក្សា 0.25 |
+| Coil disk cache `150 → 250 MB` | រូបភាពចាស់មិនបាច់ទាញពី network ម្តងទៀត |
+| `android:largeHeap="true"` | cache ធំដោយគ្មាន GC pause កណ្តាលការអូស |
 
 ## ៣. អ្វីដែលនៅសល់ (ត្រូវវាស់លើឧបករណ៍ពិត)
 
