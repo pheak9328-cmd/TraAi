@@ -74,25 +74,35 @@ internal class FrameWatchdog {
         FrameStats.reset()
     }
 
-    private val listener = Window.OnFrameMetricsAvailableListener { window, metrics, _ ->
+    private val listener = Window.OnFrameMetricsAvailableListener { window, metrics, dropped ->
+        // Wall clock rather than the frame's own vsync timestamp: that metric
+        // only exists from API 28, and this app runs back to 26. The frames
+        // arrive within microseconds of being drawn, so a second measured from
+        // here is a second of drawing.
+        val now = System.nanoTime()
         val total = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
-        val intendedVsync = metrics.getMetric(FrameMetrics.INTENDED_VSYNC)
 
         if (bucketStartNanos == 0L) {
-            bucketStartNanos = intendedVsync
+            bucketStartNanos = now
             return@OnFrameMetricsAvailableListener
         }
 
         framesInBucket++
+        // Frames Android gave up reporting under load are the very frames this
+        // readout exists to show: count them, and count them as missed.
+        if (dropped > 0) {
+            framesInBucket += dropped
+            jankyInBucket += dropped
+        }
         if (total > frameIntervalNanos) jankyInBucket++
         if (total > worstNanos) worstNanos = total
 
-        val elapsed = intendedVsync - bucketStartNanos
+        val elapsed = now - bucketStartNanos
         if (elapsed < NANOS_PER_SECOND) return@OnFrameMetricsAvailableListener
 
         readFrameInterval(window)
         publish(elapsed)
-        bucketStartNanos = intendedVsync
+        bucketStartNanos = now
         framesInBucket = 0
         jankyInBucket = 0
         worstNanos = 0L
