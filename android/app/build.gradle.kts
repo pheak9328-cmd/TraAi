@@ -36,56 +36,6 @@ val lastfmSecret: String = (
     ).trim()
 
 /*
- * Official OAuth sign-in (auth/oauth). Both values are public: a client id
- * identifies the app, it does not authenticate it, and neither provider's
- * client *secret* is here — Spotify's flow is a public client with PKCE, and
- * Google's exchange happens on the web backend (see web/api/auth/), which is
- * what keeps a secret out of the APK.
- *
- * Empty is a supported state: the settings row then says the provider is not
- * set up in this build rather than opening a page that can only fail.
- */
-val spotifyOAuthClientId: String = (
-    localProps.getProperty("SPOTIFY_OAUTH_CLIENT_ID")
-        ?: System.getenv("SPOTIFY_OAUTH_CLIENT_ID")
-        ?: ""
-    ).trim()
-val oauthRelayUrl: String = (
-    localProps.getProperty("OAUTH_RELAY_URL")
-        ?: System.getenv("OAUTH_RELAY_URL")
-        ?: "https://traspotify.vercel.app"
-    ).trim().trimEnd('/')
-
-/*
- * Whether Spotify goes through the relay instead of the direct PKCE flow.
- *
- * Off by default, because Spotify does accept a custom-scheme redirect for
- * mobile apps and the direct flow needs no server in the middle. Turn it on with
- * `oauth.relay.spotify=true` in local.properties (or the environment) when the
- * dashboard refuses `traspotify://auth/spotify`; the relay is deployed and
- * already serves /api/auth/spotify/*.
- */
-/*
- * Whether Last.fm calls are signed by the deployment instead of here.
- *
- * Off by default: the relay sees the user's session key (the signature covers
- * it), so turning this on is a decision about where a credential travels, not a
- * free win. With it on, no Last.fm secret is compiled into the APK at all, and
- * `LASTFM_SECRET` here is ignored.
- */
-val lastfmViaRelay: Boolean = (
-    localProps.getProperty("lastfm.relay")
-        ?: System.getenv("LASTFM_VIA_RELAY")
-        ?: "false"
-    ).trim().equals("true", ignoreCase = true)
-
-val oauthRelaySpotify: Boolean = (
-    localProps.getProperty("oauth.relay.spotify")
-        ?: System.getenv("OAUTH_RELAY_SPOTIFY")
-        ?: "false"
-    ).trim().equals("true", ignoreCase = true)
-
-/*
  * Where Listen Together's party server lives. Not a credential — it is a public
  * URL, and every device in a party has to be pointed at the same one — but it is
  * deployment-specific rather than a property of the source, which is what puts
@@ -155,18 +105,6 @@ android {
             "ADDON_AUTH_URL",
             "\"${addonAuthServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
-        buildConfigField(
-            "String",
-            "SPOTIFY_OAUTH_CLIENT_ID",
-            "\"${spotifyOAuthClientId.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
-        )
-        buildConfigField(
-            "String",
-            "OAUTH_RELAY_URL",
-            "\"${oauthRelayUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
-        )
-        buildConfigField("boolean", "OAUTH_RELAY_SPOTIFY", "$oauthRelaySpotify")
-        buildConfigField("boolean", "LASTFM_VIA_RELAY", "$lastfmViaRelay")
         // Which release assets are this app's: the phone and TV APKs ship in
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.

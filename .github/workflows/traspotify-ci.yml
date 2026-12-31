@@ -102,12 +102,16 @@ jobs:
       - name: Toolchain diagnostic
         continue-on-error: true
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "--- platforms ---"; ls "$ANDROID_HOME/platforms" 2>/dev/null || echo none
-          echo "--- build-tools ---"; ls "$ANDROID_HOME"/build-tools 2>/dev/null || echo none
-          echo "--- local.properties ---"; cat local.properties
-          echo "--- compileSdk/targetSdk in app ---"; grep -n "compileSdk\|targetSdk" app/build.gradle.kts | head
-          echo "--- gradle ---"; ./gradlew --version 2>&1 | tail -12
+          # `::notice::` lines become check-run annotations, which are readable
+          # even when the raw job log is not.
+          note() { echo "$*"; echo "::notice title=Toolchain::$*"; }
+          note "ANDROID_HOME=${ANDROID_HOME:-<unset>}"
+          note "platforms: $(ls "$ANDROID_HOME/platforms" 2>/dev/null | tr '\n' ' ')"
+          note "build-tools: $(ls "$ANDROID_HOME"/build-tools 2>/dev/null | tr '\n' ' ')"
+          note "local.properties: $(tr '\n' ' ' < local.properties)"
+          note "app sdk lines: $(grep -n 'compileSdk\|targetSdk' app/build.gradle.kts | tr '\n' ' ')"
+          note "gradle: $(./gradlew --version 2>&1 | grep -E 'Gradle |Kotlin |JVM ' | tr '\n' ' ')"
+          note "agp: $(grep -rn 'com.android' gradle/libs.versions.toml 2>/dev/null | head -3 | tr '\n' ' ')"
       - name: Assemble debug APK
         shell: bash
         run: |
