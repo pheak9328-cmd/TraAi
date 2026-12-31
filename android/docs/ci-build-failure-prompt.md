@@ -3,6 +3,8 @@ developer who has a JDK + Android SDK). It is written as a self-contained task:
 it states the symptom, the measurements already taken, what has been ruled out,
 and what a correct answer has to satisfy.
 
+Khmer version of this hand-off, same content: [`ci-build-failure-prompt-km.md`](ci-build-failure-prompt-km.md).
+
 ---
 
 # Task: find why AGP sees no `compileSdk` and no `namespace` for `:app`
