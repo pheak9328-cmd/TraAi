@@ -148,6 +148,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.music.traspotify.ui.components.PillSegmentedControl
 import com.music.traspotify.ui.components.isGlassSupported
+import com.music.traspotify.ui.components.availableLanguages
 import com.music.traspotify.ui.components.languageDisplayNameRes
 import com.music.traspotify.ui.components.MessageState
 import com.music.traspotify.ui.components.SearchField
@@ -1945,7 +1946,10 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.LANGUAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.language)) {
+        // Only when there is a choice to make: with one available language the
+        // dialog would be a list of one, and the row is a setting that cannot
+        // be set. `availableLanguages` grows with the translations.
+        if (availableLanguages.size > 1 && shows(SettingsCategory.LANGUAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.language)) {
             val appLanguageTitle = stringResource(R.string.app_language)
             row(appLanguageTitle, "locale", "translate") {
                 val selectedLanguage = AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag()

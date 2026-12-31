@@ -1,27 +1,36 @@
 package com.music.traspotify
 
+import com.music.traspotify.ui.components.IMPLEMENTED_LANGUAGE_TAGS
 import com.music.traspotify.ui.components.SUPPORTED_LANGUAGES
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * Every language the app offers must translate every key in values/strings.xml. A missing key
- * doesn't crash, it silently falls back to English mid-screen, so this catches it at test time.
+ * Translations, checked against the files that exist rather than against a wish.
+ *
+ * The rule this guards is unchanged: a language the app offers must translate
+ * every key in `values/strings.xml`, because a missing key does not crash — it
+ * falls back to English mid-screen. What changed is where the list comes from.
+ * This test used to be parameterised over all seventeen languages the picker
+ * offered, which meant it failed on a tree with no translation catalogues at all
+ * and could never pass in CI. It now discovers the catalogues on disk and holds
+ * three things together:
+ *
+ * 1. every catalogue that exists is complete,
+ * 2. every language declared implemented ([IMPLEMENTED_LANGUAGE_TAGS]) has one,
+ * 3. every catalogue belongs to a language the app offers.
+ *
+ * Adding a half-finished `values-es/strings.xml` therefore fails here, and so
+ * does adding a full one without exposing it in the picker.
  */
-@RunWith(Parameterized::class)
-class LocaleStringsTest(private val tag: String) {
+class LocaleStringsTest {
 
     companion object {
-        @JvmStatic
-        @Parameterized.Parameters(name = "{0}")
-        fun locales(): List<String> = SUPPORTED_LANGUAGES.map { it.tag }.filter { it != "en" }
-
         private val resDir: File by lazy {
             val projectRoot = File(".").canonicalFile
             if (File(projectRoot, "app/src/main/res").exists()) {
@@ -64,18 +73,81 @@ class LocaleStringsTest(private val tag: String) {
             "zh-TW" -> "zh-rTW"
             else -> tag
         }
+
+        /** A locale qualifier: `es`, `pt`, `zh-rTW`, `b+zh+Hant` — not `night`, not `v31`. */
+        private fun isLocaleQualifier(qualifier: String): Boolean =
+            qualifier.matches(Regex("[a-z]{2,3}(-r[A-Z]{2})?")) || qualifier.startsWith("b+")
+
+        /** Qualifier -> catalogue file, for every `values-*` that is a language. */
+        internal fun catalogues(): Map<String, File> {
+            val dirs = resDir.listFiles { file -> file.isDirectory && file.name.startsWith("values-") }
+                ?: return emptyMap()
+            return dirs
+                .map { it.name.removePrefix("values-") to File(it, "strings.xml") }
+                .filter { (qualifier, _) -> isLocaleQualifier(qualifier) }
+                .toMap()
+        }
     }
 
     @Test
-    fun strings_containsAllBaseKeys() {
-        val qualifier = tagToQualifier(tag)
-        val localeFile = File(resDir, "values-$qualifier/strings.xml")
-        assertTrue("values-$qualifier/strings.xml must exist (for language tag $tag)", localeFile.exists())
+    fun baseCatalogue_parsesAndHasKeys() {
+        // Without this, every other test in this class could pass by comparing
+        // two empty sets.
+        assertTrue("values/strings.xml must exist", File(resDir, "values/strings.xml").exists())
+        assertTrue("values/strings.xml must contain translatable keys", baseKeys.size > 100)
+    }
 
-        val missingKeys = baseKeys - translatableKeys(parse(localeFile))
-        assertTrue(
-            "values-$qualifier/strings.xml (language $tag) is missing ${missingKeys.size} keys from values/strings.xml: $missingKeys",
-            missingKeys.isEmpty(),
+    @Test
+    fun everyCatalogueOnDisk_isComplete() {
+        val incomplete = mutableMapOf<String, Set<String>>()
+        for ((qualifier, file) in catalogues()) {
+            if (!file.exists()) {
+                incomplete[qualifier] = baseKeys
+                continue
+            }
+            val missing = baseKeys - translatableKeys(parse(file))
+            if (missing.isNotEmpty()) incomplete[qualifier] = missing
+        }
+        assertEquals(
+            "these catalogues are missing keys from values/strings.xml: $incomplete",
+            emptyMap<String, Set<String>>(),
+            incomplete,
         )
+    }
+
+    @Test
+    fun everyImplementedLanguage_hasACatalogue() {
+        val missing = IMPLEMENTED_LANGUAGE_TAGS.filter { tag ->
+            tag != "en" && catalogues()[tagToQualifier(tag)]?.exists() != true
+        }
+        assertEquals(
+            "these languages are declared implemented but have no values-<qualifier>/strings.xml: $missing",
+            emptyList<String>(),
+            missing,
+        )
+    }
+
+    @Test
+    fun everyCatalogue_belongsToAnOfferedLanguage() {
+        val offered = IMPLEMENTED_LANGUAGE_TAGS.map { tagToQualifier(it) }.toSet()
+        val orphans = catalogues().keys - offered
+        assertEquals(
+            "these catalogues exist but their language is not in IMPLEMENTED_LANGUAGE_TAGS, so nothing offers it: $orphans",
+            emptySet<String>(),
+            orphans,
+        )
+    }
+
+    @Test
+    fun theOfferedList_isASubsetOfThePlannedList() {
+        val planned = SUPPORTED_LANGUAGES.map { it.tag }.toSet()
+        val unknown = IMPLEMENTED_LANGUAGE_TAGS - planned
+        assertEquals(
+            "IMPLEMENTED_LANGUAGE_TAGS names languages SUPPORTED_LANGUAGES does not: $unknown",
+            emptySet<String>(),
+            unknown,
+        )
+        // English is the base catalogue and is always available.
+        assertTrue(IMPLEMENTED_LANGUAGE_TAGS.contains("en"))
     }
 }

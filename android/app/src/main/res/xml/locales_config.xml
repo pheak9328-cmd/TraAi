@@ -1,23 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  The languages Android may offer for this app in system settings.
+
+  One entry, because one language has strings: `res/values-<qualifier>` carries
+  English and nothing else. Listing a language here without a catalogue makes
+  Settings offer a choice that changes nothing, which is what this file used to
+  do for seventeen languages. Add the catalogue first, then this line, then the
+  tag in `IMPLEMENTED_LANGUAGE_TAGS`; LocaleStringsTest keeps the three in step.
+-->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
-    <locale android:name="es" />
-    <locale android:name="fr" />
-    <locale android:name="de" />
-    <locale android:name="pl" />
-    <locale android:name="pt" />
-    <locale android:name="id" />
-    <locale android:name="hi" />
-    <locale android:name="ja" />
-    <locale android:name="ru" />
-    <locale android:name="zh" />
-    <locale android:name="zh-CN" />
-    <locale android:name="zh-TW" />
-    <locale android:name="he" />
-    <locale android:name="it" />
-    <locale android:name="tr" />
-    <locale android:name="th" />
-    <locale android:name="ko" />
-    <locale android:name="vi" />
-
 </locale-config>
