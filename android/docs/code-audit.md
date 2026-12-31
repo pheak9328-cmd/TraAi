@@ -91,7 +91,7 @@ still a translation job rather than a code one. When a catalogue lands, add its
 tag to `IMPLEMENTED_LANGUAGE_TAGS` and its `<locale>` line, and the tests above
 start enforcing it.
 
-### H2 — The Last.fm API secret is compiled into the APK *(reported)*
+### H2 — The Last.fm API secret is compiled into the APK *(server half done, opt-in)*
 
 `app/build.gradle.kts` writes `LASTFM_SECRET` into `BuildConfig`, so the value
 is a plain string in `classes.dex`:
@@ -107,10 +107,22 @@ which is what the Last.fm API signature is supposed to prevent. The comment in
 the build file ("supplied locally and never committed") is true of *git*, and
 not of the artifact.
 
-Fix is architectural, and deliberately not attempted here: move request signing
-to a `web/api/lastfm.js` endpoint, exactly as the OAuth relay does for Google's
-secret. Until then, treat the key as public and rotate it if it has been
-shipped with a production build.
+Signing now has a home on the server: `web/api/lastfm.js` computes
+`api_sig = MD5(sorted(k + v) + secret)` with a secret that never leaves the
+deployment, and `LastFM.kt` sends unsigned parameters there when
+`lastfm.relay=true` is set at build time. The endpoint is deliberately narrow —
+a fixed upstream (no proxy), an allowlist of `track.scrobble`,
+`track.updateNowPlaying`, `auth.getSession` and `user.getInfo`, so it cannot
+mint signatures for arbitrary calls, and `auth.getMobileSession` refused so a
+password can never be routed through it. Ten vitest cases cover the signature
+against an independent implementation, the allowlist, the password refusal, the
+missing-variable answer and the upstream failure.
+
+**Left off by default, on purpose.** A relayed call carries the user's session
+key (`sk` is inside the signature), so enabling it moves where a credential
+travels — a decision for the maintainer, not a free win, and the reason
+`lastfm.relay` defaults to false. Until it is switched on, the secret is still
+in the APK: rotate the key if a production build has shipped with it.
 
 ## Medium
 
@@ -193,16 +205,17 @@ pattern even at that size — and found nothing above Low:
 | `CoroutineScope(...)` without a parent job | 15 sites, all long-lived singletons with `SupervisorJob` + `Dispatchers.IO`, plus `rememberCoroutineScope` in composition. The one detached scope (`CrossfadeController:4488`, `NonCancellable` for cleanup after cancellation) is deliberate |
 | `catch (Throwable)` | 44 sites, sampled: they clean up and rethrow (`throw e`) rather than swallowing, so `CancellationException` still propagates |
 | Receivers | registered and unregistered in pairs (`BluetoothAudioTracker`, `AudioOutput`, `UsbDirectDevices`), with the API 33 `RECEIVER_NOT_EXPORTED`/`EXPORTED` flag handled per case |
-| Bitmap decoding | one embedded-artwork `decodeByteArray` without `inSampleSize` (`download/MediaTagger.kt:455`) — **L4 below** |
+| Bitmap decoding | one embedded-artwork decode without `inSampleSize` — **L4, fixed** |
 | `intent.data!!` / `getStringExtra(…)!!` | none |
 
-### L4 — Embedded artwork is decoded at full resolution *(reported)*
+### L4 — Embedded artwork was decoded at full resolution *(fixed)*
 
-`download/MediaTagger.kt:455` decodes the picture frame of an audio file with
-no `inBitmap`/`inSampleSize`, so a release with a 20-megapixel cover allocates
-80 MB for a tag preview. Real files are small, which is why it has not hurt, but
-the decoder is the wrong place to trust the input. Not changed here: the fix
-needs the caller's target size, and that lives in the UI.
+`download/MediaTagger.kt` decoded a cover at full size and then downscaled it,
+so a release with a 20-megapixel cover allocated ~80 MB to keep the last 1000
+pixels. It now reads the bounds first and decodes with the smallest power-of-two
+`inSampleSize` that still leaves at least `COVER_MAX_SIDE` pixels, so the
+allocation is bounded by twice the size that gets written and the final
+`downscale` still does the exact fit.
 
 ## Checked and clean (recorded so it need not be re-checked)
 

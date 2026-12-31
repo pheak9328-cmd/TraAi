@@ -359,12 +359,20 @@ class TraspotifyApplication : Application(), SingletonImageLoader.Factory, Confi
         val endpoint = AppSettings.lastfmEndpoint.value.ifBlank { LastFM.DEFAULT_API_ENDPOINT }
         val apiKey = AppSettings.lastfmApiKey.value.trim()
         val secret = AppSettings.lastfmSecret.value.trim()
-        if (apiKey.isBlank() || secret.isBlank()) return
+        // With lastfm.relay=true the deployment signs instead, so this build
+        // needs neither the key nor the secret; the URL is the whole config.
+        val relayUrl = if (BuildConfig.LASTFM_VIA_RELAY) {
+            BuildConfig.OAUTH_RELAY_URL.trim().trimEnd('/')
+        } else {
+            ""
+        }
+        if (relayUrl.isBlank() && (apiKey.isBlank() || secret.isBlank())) return
         LastFM.configure(
             endpoint = endpoint,
             apiKey = apiKey,
             secret = secret,
             sessionKey = sessionKey,
+            relayUrl = relayUrl,
         )
     }
 

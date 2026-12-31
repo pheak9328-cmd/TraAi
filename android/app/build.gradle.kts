@@ -65,6 +65,20 @@ val oauthRelayUrl: String = (
  * dashboard refuses `traspotify://auth/spotify`; the relay is deployed and
  * already serves /api/auth/spotify/*.
  */
+/*
+ * Whether Last.fm calls are signed by the deployment instead of here.
+ *
+ * Off by default: the relay sees the user's session key (the signature covers
+ * it), so turning this on is a decision about where a credential travels, not a
+ * free win. With it on, no Last.fm secret is compiled into the APK at all, and
+ * `LASTFM_SECRET` here is ignored.
+ */
+val lastfmViaRelay: Boolean = (
+    localProps.getProperty("lastfm.relay")
+        ?: System.getenv("LASTFM_VIA_RELAY")
+        ?: "false"
+    ).trim().equals("true", ignoreCase = true)
+
 val oauthRelaySpotify: Boolean = (
     localProps.getProperty("oauth.relay.spotify")
         ?: System.getenv("OAUTH_RELAY_SPOTIFY")
@@ -152,6 +166,7 @@ android {
             "\"${oauthRelayUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
         buildConfigField("boolean", "OAUTH_RELAY_SPOTIFY", "$oauthRelaySpotify")
+        buildConfigField("boolean", "LASTFM_VIA_RELAY", "$lastfmViaRelay")
         // Which release assets are this app's: the phone and TV APKs ship in
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.
