@@ -137,6 +137,12 @@ jobs:
               failed += int(root.get('failures') or 0)
               errored += int(root.get('errors') or 0)
               skipped += int(root.get('skipped') or 0)
+              # By name, in the annotation: the reports are an artifact this
+              # environment has not always been able to download.
+              for case in root.iter('testcase'):
+                  for bad in list(case.iter('failure')) + list(case.iter('error')):
+                      message = ' '.join((bad.get('message') or bad.text or '').split())
+                      print(f"::error title=Test {case.get('classname')}::{case.get('name')}: {message[:700]}")
           summary = (f"{total} tests, {failed} failures, {errored} errors, "
                      f"{skipped} skipped, in {len(suites)} suites")
           print(summary)
