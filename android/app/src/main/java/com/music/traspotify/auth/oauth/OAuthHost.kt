@@ -2,6 +2,7 @@ package com.music.traspotify.auth.oauth
 
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import androidx.core.net.toUri
 import com.music.traspotify.data.DebugLog as Log
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -168,7 +169,10 @@ object OAuthBrowser {
             // provider's own logs then show a package name, not a bare URL.
             putExtra(Intent.EXTRA_REFERRER, "android-app://${context.packageName}".toUri())
             if (hasCustomTabsProvider(context)) {
-                putExtra(EXTRA_SESSION, null as android.os.IBinder?)
+                // `Intent.putExtra` has no overload that takes a null binder, and
+                // a null one is exactly what marks the intent as "open in a tab"
+                // rather than in a bare browser; the bundle form accepts it.
+                putExtras(Bundle().apply { putBinder(EXTRA_SESSION, null) })
                 putExtra(EXTRA_ENABLE_INSTANT_APPS, true)
                 putExtra(EXTRA_TOOLBAR_COLOR, TOOLBAR_COLOR)
             }
