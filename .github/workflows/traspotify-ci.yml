@@ -174,17 +174,15 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-assemble.log
-      # If API 37 cannot be resolved at all, this says whether the app can still
-      # be built and tested against 36 — the difference between "CI is broken"
-      # and "the project needs a newer AGP".
-      - name: Assemble debug APK against compileSdk 36 (diagnostic)
+      # The release command the main pipeline has always used, run unchanged:
+      # if this fails the same way, the app module cannot be configured on this
+      # runner at all, which is an environment problem rather than a debug one.
+      - name: Assemble release APK (diagnostic)
         if: steps.build37.outcome == 'failure'
         shell: bash
         run: |
           set -euo pipefail
-          sed -i 's/^    compileSdk = 37$/    compileSdk = 36/' app/build.gradle.kts
-          grep -n 'compileSdk' app/build.gradle.kts | head -3
-          ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-36.log
+          ./gradlew :app:assembleProdRelease --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-36.log
       - name: Unit tests
         shell: bash
         run: |
