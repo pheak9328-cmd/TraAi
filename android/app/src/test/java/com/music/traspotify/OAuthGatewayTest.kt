@@ -163,7 +163,7 @@ class OAuthGatewayTest {
     }
 
     @Test
-    fun `Google's account label comes from the relay rather than a second call`() {
+    fun `Google's account label comes from the relay rather than a second call`() = runBlocking {
         // Nothing here may call out to Google: the relay already names the
         // account in the claim response, and a profile fetch would be a second
         // round trip for a string that is already known.
