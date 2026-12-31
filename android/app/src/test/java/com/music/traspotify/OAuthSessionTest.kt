@@ -308,10 +308,29 @@ class OAuthSessionTest {
     fun `a refusal from the provider keeps its error code for the report`() = runBlocking {
         val session = session()
         session.begin(OAuthProvider.GOOGLE)
+        val state = pending.stored[OAuthProvider.GOOGLE]!!.state
 
-        val outcome = session.complete("traspotify://auth/google?error=server_error&state=x") as OAuthOutcome.Failed
+        val outcome = session.complete("traspotify://auth/google?error=server_error&state=$state") as OAuthOutcome.Failed
         assertEquals(OAuthFailureReason.PROVIDER_REJECTED, outcome.reason)
         assertEquals("server_error", outcome.detail)
+    }
+
+    @Test
+    fun `a refusal that names the wrong state leaves the real request alone`() = runBlocking {
+        // Same rule as the code path above: only a return leg that quotes this
+        // app's `state` may end the request. A forged `error=` parameter is a
+        // way to cancel somebody's sign-in, so it must not clear the pending
+        // authorisation - it is reported as the mismatch it is.
+        val session = session()
+        session.begin(OAuthProvider.GOOGLE)
+
+        val outcome = session.complete("traspotify://auth/google?error=server_error&state=not-the-state")
+
+        assertEquals(
+            OAuthOutcome.Failed(OAuthProvider.GOOGLE, OAuthFailureReason.STATE_MISMATCH, "server_error"),
+            outcome,
+        )
+        assertNotNull("a forged refusal must not cancel the sign-in", pending.stored[OAuthProvider.GOOGLE])
     }
 
     @Test

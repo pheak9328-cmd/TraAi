@@ -13,10 +13,23 @@ class PartyPseudonymsTest {
         assertEquals(first, second)
     }
 
+    /**
+     * The construction, pinned: HMAC-SHA-256 under the key `secret` over the
+     * length-framed message
+     *
+     * ```
+     * 29:traspotify/party-pseudonym/v1 23:https://parties.example 14:user:a:profile
+     * ```
+     *
+     * (the numbers are each field's length in characters), truncated to 32 hex
+     * characters. The value was recomputed against an independent HMAC
+     * implementation; the previous constant in this test was wrong, and had
+     * never been run because CI did not execute tests.
+     */
     @Test
     fun fixedVectorPinsTheHmacConstruction() {
         assertEquals(
-            "b2b8f7dd5b94cf2615d5854709a70a30",
+            "a76ba62768b5cb302e8ca07ab63bfbad",
             PartyPseudonyms.derive("secret", "https://parties.example", "user:a:profile"),
         )
     }
