@@ -1,0 +1,112 @@
+name: Verify
+
+# The build that proves the tree: nothing here publishes, tags or pushes, so it
+# is safe to run on a branch, a fork or a pull request.
+#
+# `traspotify-apk.yml` is the release pipeline on main; this one exists because
+# that pipeline only ever ran `assembleProdRelease`. Unit tests were never
+# executed by CI, which is how a test suite that could not pass survived in the
+# repository for months.
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web (${{ matrix.package }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Enable corepack
+        run: corepack enable
+      - name: Install
+        run: corepack pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: corepack pnpm typecheck
+      - name: Test
+        run: corepack pnpm test
+
+  android:
+    name: Android build + unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift || true
+          sudo rm -rf "$ANDROID_HOME"/ndk/* || true
+          df -h /
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+      - name: Prepare Android SDK (preinstalled on runner)
+        run: |
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.0.12077973" || true
+      # The OAuth client ids are public values and are deliberately *not* secrets
+      # here: an unconfigured build is a supported state, and the settings row
+      # says so instead of failing. Set the repository variables to build with
+      # real ones.
+      - name: Write local.properties
+        run: |
+          {
+            echo "sdk.dir=$ANDROID_HOME"
+            [ -n "$SPOTIFY_OAUTH_CLIENT_ID" ] && echo "SPOTIFY_OAUTH_CLIENT_ID=$SPOTIFY_OAUTH_CLIENT_ID"
+          } > local.properties
+          cat local.properties
+        env:
+          SPOTIFY_OAUTH_CLIENT_ID: ${{ vars.SPOTIFY_OAUTH_CLIENT_ID }}
+      - name: Install fixed debug keystore
+        run: |
+          mkdir -p ~/.android
+          cp ci/debug.keystore ~/.android/debug.keystore
+      - name: Tune Gradle for CI memory limits
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true/' gradle.properties
+          printf '\nkotlin.daemon.jvmargs=-Xmx2g\norg.gradle.workers.max=2\n' >> gradle.properties
+          free -h
+      - run: chmod +x gradlew
+      # The exact command the brief asks for: debug APK, the app's unit tests,
+      # and the shared-UI JVM tests.
+      - name: Assemble debug APK
+        run: ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2
+      - name: Unit tests
+        run: ./gradlew :app:testProdDebugUnitTest --stacktrace --max-workers=2
+      - name: Shared UI tests
+        run: ./gradlew :sharedUi:jvmTest --stacktrace --max-workers=2
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-reports
+          path: |
+            android/app/build/reports/tests/**
+            android/app/build/test-results/**
+            android/sharedUi/build/reports/tests/**
+          if-no-files-found: ignore
+          retention-days: 14
