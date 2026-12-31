@@ -5,6 +5,8 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
+        <!-- OAuth tokens and the in-flight PKCE verifier: Keystore-bound. -->
+        <exclude domain="sharedpref" path="traspotify_oauth_secure.xml" />
         <exclude domain="sharedpref" path="traspotify_auth.xml" />
         <exclude domain="sharedpref" path="traspotify_auth_plain.xml" />
         <exclude domain="sharedpref" path="traspotify_sources.xml" />
@@ -30,6 +32,8 @@
         <exclude domain="file" path="listening-synced/" />
     </cloud-backup>
     <device-transfer>
+        <!-- OAuth tokens and the in-flight PKCE verifier: Keystore-bound. -->
+        <exclude domain="sharedpref" path="traspotify_oauth_secure.xml" />
         <exclude domain="sharedpref" path="traspotify_auth.xml" />
         <exclude domain="sharedpref" path="traspotify_auth_plain.xml" />
         <exclude domain="sharedpref" path="traspotify_sources.xml" />

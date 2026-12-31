@@ -141,6 +141,10 @@ fun AccountAndScrobblingScreen(
             }
         }
 
+        // Official OAuth 2.0 connections, next to — not instead of — the
+        // in-app browser sessions above and below.
+        OAuthConnectionsGroup()
+
         SettingsGroup(
             header = stringResource(R.string.rich_presence),
             footer = stringResource(R.string.rich_presence_footer),

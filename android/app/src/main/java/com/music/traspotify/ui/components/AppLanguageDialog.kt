@@ -80,6 +80,22 @@ val SUPPORTED_LANGUAGES = listOf(
     AppLanguage("ko", R.string.korean),
 )
 
+/**
+ * The languages this build actually has strings for.
+ *
+ * A language needs a `res/values-<qualifier>/strings.xml` (and, to be offered by
+ * Android, an entry in `res/xml/locales_config.xml`) before choosing it changes
+ * anything on screen. [SUPPORTED_LANGUAGES] is the list the app *intends* to
+ * support and the list display names come from; this is the subset that is
+ * translated today. Add a tag here in the same change as the catalogue, and
+ * `LocaleStringsTest` will insist the catalogue is complete.
+ */
+val IMPLEMENTED_LANGUAGE_TAGS: Set<String> = setOf("en")
+
+/** The entries the picker may show: English until a catalogue lands. */
+val availableLanguages: List<AppLanguage> =
+    SUPPORTED_LANGUAGES.filter { it.tag in IMPLEMENTED_LANGUAGE_TAGS }
+
 fun languageDisplayNameRes(languageTag: String): Int {
     val norm = com.music.traspotify.data.LocaleTags.normalizeAppTag(languageTag)
     return SUPPORTED_LANGUAGES.firstOrNull {
@@ -199,11 +215,11 @@ fun AppLanguageDialog(
             }
 
             // Capped and scrolled rather than laid out at full height, same as
-            // [TranslationLanguageDialog] — sixteen rows is short enough not
-            // to need that dialog's filter field, but still taller than the
-            // card should get to stay centred on a phone.
+            // [TranslationLanguageDialog] — the full list is short enough not to
+            // need that dialog's filter field once there are translations, but
+            // still taller than the card should get to stay centred on a phone.
             LazyColumn(modifier = Modifier.heightIn(max = LANGUAGE_LIST_MAX_HEIGHT)) {
-                items(SUPPORTED_LANGUAGES, key = { it.tag }) { language ->
+                items(availableLanguages, key = { it.tag }) { language ->
                     AlertRule()
                     LanguageRow(
                         language = language,

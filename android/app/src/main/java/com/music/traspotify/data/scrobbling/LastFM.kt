@@ -39,6 +39,8 @@ object LastFM {
         val apiKey: String,
         val secret: String,
         val sessionKey: String?,
+        /** Where to send calls for signing, or blank to sign here with [secret]. */
+        val relayUrl: String = "",
     )
 
     @Volatile
@@ -78,6 +80,14 @@ object LastFM {
         return digest.joinToString("") { "%02x".format(Locale.ROOT, it) }
     }
 
+    /**
+     * The form for one call, signed here or sent unsigned for the relay to sign.
+     *
+     * With [RuntimeConfig.relayUrl] set, `api_sig` is *not* added and `api_key` is
+     * left to the server: that is what keeps the client secret out of this
+     * build. Without it, the historical path is unchanged — sorted parameters,
+     * MD5, secret appended.
+     */
     private fun HttpRequestBuilder.lastfmParams(
         method: String,
         apiKey: String,
@@ -85,24 +95,24 @@ object LastFM {
         sessionKey: String? = null,
         extra: Map<String, String> = emptyMap(),
         format: String = "json",
+        relay: Boolean = false,
     ) {
         headers.append(HttpHeaders.UserAgent, "Traspotify (https://traspotify.vercel.app)")
         val paramsForSig =
-            mutableMapOf(
-                "method" to method,
-                "api_key" to apiKey,
-            ).apply {
+            mutableMapOf("method" to method).apply {
+                if (!relay) put("api_key", apiKey)
                 sessionKey?.let { put("sk", it) }
                 putAll(extra)
             }
-        val apiSig = paramsForSig.apiSig(secret)
 
         setBody(
             FormDataContent(
                 Parameters.build {
                     paramsForSig.forEach { (key, value) -> append(key, value) }
-                    append("api_sig", apiSig)
-                    append("format", format)
+                    if (!relay) {
+                        append("api_sig", paramsForSig.apiSig(secret))
+                        append("format", format)
+                    }
                 },
             ),
         )
@@ -194,6 +204,7 @@ object LastFM {
     fun initialize(
         apiKey: String,
         secret: String,
+        relayUrl: String = runtimeConfig.relayUrl,
     ) {
         require(apiKey.isNotBlank() && secret.isNotBlank()) {
             "Last.fm API credentials are not configured for this build"
@@ -203,6 +214,7 @@ object LastFM {
             apiKey = apiKey,
             secret = secret,
             sessionKey = runtimeConfig.sessionKey,
+            relayUrl = relayUrl,
         )
     }
 
@@ -211,6 +223,7 @@ object LastFM {
         apiKey: String,
         secret: String,
         sessionKey: String? = runtimeConfig.sessionKey,
+        relayUrl: String = runtimeConfig.relayUrl,
     ) {
         runtimeConfig =
             RuntimeConfig(
@@ -218,12 +231,19 @@ object LastFM {
                 apiKey = apiKey,
                 secret = secret,
                 sessionKey = sessionKey,
+                relayUrl = relayUrl.trim().trimEnd('/'),
             )
     }
 
     fun currentConfig(): RuntimeConfig = runtimeConfig
 
-    fun isInitialized(): Boolean = runtimeConfig.apiKey.isNotEmpty() && runtimeConfig.secret.isNotEmpty()
+    /**
+     * Whether scrobbling can work. A relayed build needs no secret of its own —
+     * the deployment holds it — so the relay URL alone is enough there.
+     */
+    fun isInitialized(): Boolean =
+        runtimeConfig.relayUrl.isNotBlank() ||
+            (runtimeConfig.apiKey.isNotEmpty() && runtimeConfig.secret.isNotEmpty())
 
     fun normalizeEndpoint(endpoint: String): String {
         val uri = URI(endpoint.trim())
@@ -270,14 +290,21 @@ object LastFM {
         extra: Map<String, String> = emptyMap(),
     ): String {
         val config = runtimeConfig
+        val relay = config.relayUrl.isNotBlank()
+        if (relay && method !in RELAY_METHODS) {
+            // The relay only signs the calls that carry no password; anything
+            // else keeps the local path, where the user's own secret lives.
+            throw LastFmException(RELAY_REFUSED, "$method cannot be relayed")
+        }
         val response =
-            client.post(config.endpoint) {
+            client.post(if (relay) config.relayUrl else config.endpoint) {
                 lastfmParams(
                     method = method,
                     apiKey = config.apiKey,
                     secret = config.secret,
                     sessionKey = sessionKey,
                     extra = extra,
+                    relay = relay,
                 )
             }
 
@@ -291,6 +318,17 @@ object LastFM {
         }
         return responseText
     }
+
+    /** Methods the relay is allowed to sign: no password, no account changes. */
+    private val RELAY_METHODS = setOf(
+        "track.scrobble",
+        "track.updateNowPlaying",
+        "auth.getSession",
+        "user.getInfo",
+    )
+
+    /** Mirrors the relay's `method_not_allowed`; not a Last.fm error code. */
+    const val RELAY_REFUSED = -1
 
     const val DEFAULT_SCROBBLE_DELAY_PERCENT = 0.5f
     const val DEFAULT_SCROBBLE_MIN_SONG_DURATION = 30

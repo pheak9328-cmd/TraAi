@@ -58,6 +58,9 @@ jobs:
           echo "Building Traspotify v$VN"
       - name: Build installable Traspotify APK
         run: ./gradlew :app:assembleProdRelease --stacktrace --max-workers=2
+      # A release is the last place to find out a unit test does not pass.
+      - name: Unit tests
+        run: ./gradlew :app:testProdReleaseUnitTest --stacktrace --max-workers=2
       - name: Collect APK + Automix models
         run: |
           mkdir -p out

@@ -17,6 +17,7 @@ import coil3.svg.SvgDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import okhttp3.OkHttpClient
 import com.music.traspotify.auth.AuthStore
+import com.music.traspotify.auth.oauth.OAuthHost
 import com.music.traspotify.data.DebugLog
 import com.music.traspotify.perf.DeviceBudget
 import com.music.traspotify.data.YouTubeThumbnailFallback
@@ -155,6 +156,9 @@ class TraspotifyApplication : Application(), SingletonImageLoader.Factory, Confi
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        // Official OAuth sign-in: its own encrypted store, opened once so the
+        // first "Connect" tap is a browser launch and not a Keystore wait.
+        OAuthHost.init(this)
         // The durable scrobble queue: it has to be open before the first listen
         // can be accepted, and delivery starts from the flush below.
         ScrobbleRetry.install(this)
@@ -355,12 +359,20 @@ class TraspotifyApplication : Application(), SingletonImageLoader.Factory, Confi
         val endpoint = AppSettings.lastfmEndpoint.value.ifBlank { LastFM.DEFAULT_API_ENDPOINT }
         val apiKey = AppSettings.lastfmApiKey.value.trim()
         val secret = AppSettings.lastfmSecret.value.trim()
-        if (apiKey.isBlank() || secret.isBlank()) return
+        // With lastfm.relay=true the deployment signs instead, so this build
+        // needs neither the key nor the secret; the URL is the whole config.
+        val relayUrl = if (BuildConfig.LASTFM_VIA_RELAY) {
+            BuildConfig.OAUTH_RELAY_URL.trim().trimEnd('/')
+        } else {
+            ""
+        }
+        if (relayUrl.isBlank() && (apiKey.isBlank() || secret.isBlank())) return
         LastFM.configure(
             endpoint = endpoint,
             apiKey = apiKey,
             secret = secret,
             sessionKey = sessionKey,
+            relayUrl = relayUrl,
         )
     }
 

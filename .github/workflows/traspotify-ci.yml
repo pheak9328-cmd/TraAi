@@ -1,0 +1,178 @@
+name: Verify
+
+# The build that proves the tree: nothing here publishes, tags or pushes, so it
+# is safe to run on a branch, a fork or a pull request.
+#
+# `traspotify-apk.yml` is the release pipeline on main; this one exists because
+# that pipeline only ever ran `assembleProdRelease`. Unit tests were never
+# executed by CI, which is how a test suite that could not pass survived in the
+# repository for months.
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web typecheck + tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Enable corepack
+        run: corepack enable
+      - name: Install
+        run: corepack pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: corepack pnpm typecheck
+      - name: Test
+        run: corepack pnpm test
+
+  android:
+    name: Android build + unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift || true
+          sudo rm -rf "$ANDROID_HOME"/ndk/* || true
+          df -h /
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Prepare Android SDK (preinstalled on runner)
+        run: |
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.0.12077973" || true
+      # The OAuth client ids are public values and are deliberately *not* secrets
+      # here: an unconfigured build is a supported state, and the settings row
+      # says so instead of failing. Set the repository variables to build with
+      # real ones.
+      - name: Write local.properties
+        run: |
+          {
+            echo "sdk.dir=$ANDROID_HOME"
+            [ -n "$SPOTIFY_OAUTH_CLIENT_ID" ] && echo "SPOTIFY_OAUTH_CLIENT_ID=$SPOTIFY_OAUTH_CLIENT_ID"
+          } > local.properties
+          cat local.properties
+        env:
+          SPOTIFY_OAUTH_CLIENT_ID: ${{ vars.SPOTIFY_OAUTH_CLIENT_ID }}
+      - name: Install fixed debug keystore
+        run: |
+          mkdir -p ~/.android
+          cp ci/debug.keystore ~/.android/debug.keystore
+      - name: Tune Gradle for CI memory limits
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true/' gradle.properties
+          printf '\nkotlin.daemon.jvmargs=-Xmx2g\norg.gradle.workers.max=2\n' >> gradle.properties
+          free -h
+      - run: chmod +x gradlew
+      # The exact commands the brief asks for: debug APK, the app's unit tests,
+      # and the shared-UI JVM tests. `tee` keeps the output because the job log
+      # is not always downloadable, while a check-run annotation always is —
+      # and `pipefail` is what keeps `tee` from turning a failed Gradle run into
+      # a successful one. A green step here means Gradle exited zero, not that
+      # the file was written.
+      # Diagnostics that always run, because the reason a build is red is worth
+      # more than the fact that it is.
+      - name: Toolchain diagnostic
+        continue-on-error: true
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "--- platforms ---"; ls "$ANDROID_HOME/platforms" 2>/dev/null || echo none
+          echo "--- build-tools ---"; ls "$ANDROID_HOME"/build-tools 2>/dev/null || echo none
+          echo "--- local.properties ---"; cat local.properties
+          echo "--- compileSdk/targetSdk in app ---"; grep -n "compileSdk\|targetSdk" app/build.gradle.kts | head
+          echo "--- gradle ---"; ./gradlew --version 2>&1 | tail -12
+      - name: Assemble debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-assemble.log
+      - name: Unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:testProdDebugUnitTest --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-app-tests.log
+      - name: Shared UI tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :sharedUi:jvmTest --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-shared-tests.log
+      # The counts, as an annotation, so a green build says how much it proved.
+      - name: Test totals
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          suites = glob.glob('app/build/test-results/**/*.xml', recursive=True) \
+                   + glob.glob('sharedUi/build/test-results/**/*.xml', recursive=True)
+          total = failed = errored = skipped = 0
+          for path in suites:
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception:
+                  continue
+              total += int(root.get('tests') or 0)
+              failed += int(root.get('failures') or 0)
+              errored += int(root.get('errors') or 0)
+              skipped += int(root.get('skipped') or 0)
+          summary = (f"{total} tests, {failed} failures, {errored} errors, "
+                     f"{skipped} skipped, in {len(suites)} suites")
+          print(summary)
+          print(f"::notice title=Android unit tests::{summary}")
+          PY
+      # Annotations are readable through the check-run API, so the reason for a
+      # red build travels even when the raw log cannot be fetched.
+      - name: Annotate failures
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob
+          log = ''
+          for path in sorted(glob.glob('/tmp/gradle-*.log')):
+              try:
+                  log += open(path, errors='replace').read()
+              except OSError:
+                  pass
+          lines = log.splitlines()
+          start = next((i for i, l in enumerate(lines) if 'What went wrong' in l), max(0, len(lines) - 60))
+          window = lines[start:start + 46]
+          for line in window:
+              if line.strip():
+                  print(f'::error title=Gradle::{line.strip()[:900]}')
+          for line in lines[-4:]:
+              if line.strip():
+                  print(f'::error title=Gradle tail::{line.strip()[:400]}')
+          PY
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-reports
+          path: |
+            android/app/build/reports/tests/**
+            android/app/build/test-results/**
+            android/sharedUi/build/reports/tests/**
+          if-no-files-found: ignore
+          retention-days: 14

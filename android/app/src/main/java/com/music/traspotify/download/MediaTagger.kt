@@ -452,13 +452,41 @@ object MediaTagger {
             Http.client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@runCatching null
                 val raw = response.body?.bytes() ?: return@runCatching null
-                val bitmap = BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: return@runCatching null
+                // Decode straight to something near the size that gets written.
+                // Full-resolution decode then downscale would allocate the
+                // whole cover (a 20-megapixel release is 80 MB) only to throw
+                // all but the last 1000 pixels of it away.
+                val bitmap = decodeCover(raw) ?: return@runCatching null
                 val scaled = downscale(bitmap, COVER_MAX_SIDE)
                 val out = ByteArrayOutputStream()
                 scaled.compress(Bitmap.CompressFormat.JPEG, 92, out)
                 Artwork(out.toByteArray(), "image/jpeg")
             }
         }.onFailure { Log.d(TAG, "no cover saved for $logId: ${it.message}") }.getOrNull()
+    }
+
+    /**
+     * [COVER_MAX_SIDE] covers, decoded at the smallest power-of-two reduction
+     * that still leaves at least that many pixels on the long side. The result
+     * is never smaller than [COVER_MAX_SIDE], so [downscale] still has something
+     * to do, and never more than twice it, so the allocation stays bounded.
+     */
+    private fun decodeCover(raw: ByteArray): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, COVER_MAX_SIDE)
+        }
+        return BitmapFactory.decodeByteArray(raw, 0, raw.size, options)
+    }
+
+    /** Largest power of two whose decoded side is still at least [maxSide]. */
+    private fun sampleSizeFor(width: Int, height: Int, maxSide: Int): Int {
+        val longest = maxOf(width, height)
+        var sample = 1
+        while (longest / (sample * 2) >= maxSide) sample *= 2
+        return sample
     }
 
     private fun downscale(bitmap: Bitmap, maxSide: Int): Bitmap {
