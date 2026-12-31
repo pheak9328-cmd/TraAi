@@ -214,3 +214,17 @@ Spotify Developer Dashboard (your app → Settings):
   The network here reaches npm and GitHub only. The flows are covered by
   unit tests on both sides (`OAuth*Test.kt`, `app/src/auth/relay.test.ts`) and
   must be finished with the real client ids from the steps above.
+* **The Android tasks could not be run in the sandbox this was written in.**
+  It has no JDK and no Android SDK (`java`, `javac`, `$ANDROID_HOME` all
+  absent), and neither `dl.google.com` nor `api.adoptium.net` is reachable from
+  it, so nothing could be installed:
+
+  ```
+  $ ./gradlew :app:assembleProdDebug
+  ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.
+  ```
+
+  Everything on the Android side of this document is therefore reviewed and
+  parse-checked, not compiled. The web side *was* run:
+  `corepack pnpm typecheck` clean, `corepack pnpm test` 196 tests passing
+  (27 of them this relay).
