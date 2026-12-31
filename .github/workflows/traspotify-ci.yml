@@ -61,7 +61,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
       - name: Prepare Android SDK (preinstalled on runner)
         run: |
           SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
@@ -167,6 +166,11 @@ jobs:
           EOF
           ./gradlew -I /tmp/probe.gradle.kts :app:assembleProdDebug --dry-run -q 2>&1 \
             | grep '^PROBE' | while IFS= read -r line; do echo "::notice title=Probe::$line"; done
+      - name: Instrument the app build script
+        run: |
+          printf 'println("INSTRUMENT start: android ext = " + (extensions.findByName("android")?.javaClass?.simpleName ?: "none"))\n' | cat - app/build.gradle.kts > /tmp/a && mv /tmp/a app/build.gradle.kts
+          printf '\nprintln("INSTRUMENT end: compileSdk = " + runCatching { extensions.getByName("android").javaClass.getMethod("getCompileSdk").invoke(extensions.getByName("android")) }.getOrElse { "err" } + ", namespace = " + runCatching { extensions.getByName("android").javaClass.getMethod("getNamespace").invoke(extensions.getByName("android")) }.getOrElse { "err" })\n' >> app/build.gradle.kts
+          head -3 app/build.gradle.kts; tail -2 app/build.gradle.kts
       - name: Assemble debug APK
         shell: bash
         run: |
