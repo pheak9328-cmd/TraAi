@@ -58,7 +58,7 @@ fun OAuthConnectionsGroup() {
     LaunchedEffect(outcome) {
         val result = outcome ?: return@LaunchedEffect
         awaiting = null
-        Toast.makeText(context, outcomeMessage(result), Toast.LENGTH_LONG).show()
+        Toast.makeText(context, outcomeMessage(context, result), Toast.LENGTH_LONG).show()
         OAuthHost.clearOutcome()
     }
 
@@ -133,16 +133,32 @@ private fun providerIcon(provider: OAuthProvider): ImageVector? = when (provider
     OAuthProvider.SPOTIFY -> null
 }
 
-@Composable
-private fun outcomeMessage(outcome: OAuthOutcome): String = when (outcome) {
-    is OAuthOutcome.Connected -> stringResource(
-        R.string.oauth_connected_provider,
-        outcome.account ?: providerTitle(outcome.provider),
+/**
+ * The outcome as words, for a Toast.
+ *
+ * Takes a Context rather than reading `stringResource`: this runs in a
+ * `LaunchedEffect`, which is not a composition, and the same strings are what
+ * the rows above show. `providerTitle` has a Context form for the same reason.
+ */
+private fun outcomeMessage(context: android.content.Context, outcome: OAuthOutcome): String =
+    when (outcome) {
+        is OAuthOutcome.Connected -> context.getString(
+            R.string.oauth_connected_provider,
+            outcome.account ?: providerTitle(context, outcome.provider),
+        )
+        is OAuthOutcome.Cancelled -> context.getString(R.string.oauth_cancelled)
+        is OAuthOutcome.Failed -> context.getString(reasonMessage(outcome.reason))
+        OAuthOutcome.Ignored -> context.getString(R.string.oauth_error_generic)
+    }
+
+/** The provider's name without a composition, for the same Toast. */
+private fun providerTitle(context: android.content.Context, provider: OAuthProvider): String =
+    context.getString(
+        when (provider) {
+            OAuthProvider.GOOGLE -> R.string.oauth_provider_google
+            OAuthProvider.SPOTIFY -> R.string.spotify
+        },
     )
-    is OAuthOutcome.Cancelled -> stringResource(R.string.oauth_cancelled)
-    is OAuthOutcome.Failed -> stringResource(reasonMessage(outcome.reason))
-    OAuthOutcome.Ignored -> stringResource(R.string.oauth_error_generic)
-}
 
 private fun reasonMessage(reason: OAuthFailureReason): Int = when (reason) {
     OAuthFailureReason.NOT_CONFIGURED -> R.string.oauth_not_configured
