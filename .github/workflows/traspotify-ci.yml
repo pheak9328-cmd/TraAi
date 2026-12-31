@@ -72,6 +72,26 @@ jobs:
       # here: an unconfigured build is a supported state, and the settings row
       # says so instead of failing. Set the repository variables to build with
       # real ones.
+      # The runner image ships API 37 as *minor-versioned* platforms
+      # (`android-37.0`, `android-37.1`, …) and no longer publishes a plain
+      # `platforms;android-37`. AGP 8.10 resolves `compileSdk = 37` by hash
+      # string, so it looks for `platforms/android-37`, finds nothing, and
+      # reports the baffling "does not specify `compileSdk`" — which is why the
+      # alias below exists. `source.properties` inside the folder still says API
+      # level 37, so AGP is happy once the path resolves.
+      - name: Alias the minor-versioned API 37 platform
+        run: |
+          SDK="$ANDROID_HOME/platforms"
+          if [ ! -e "$SDK/android-37" ]; then
+            BASE=$(ls -d "$SDK"/android-37.* 2>/dev/null | sort -V | head -1)
+            if [ -n "$BASE" ]; then
+              sudo ln -sfn "$BASE" "$SDK/android-37"
+              echo "aliased $(basename "$BASE") as android-37"
+            else
+              echo "::warning::no android-37 platform on this runner; compileSdk 37 will not resolve"
+            fi
+          fi
+          grep -E 'ApiLevel|Pkg.Desc' "$SDK/android-37/source.properties" 2>/dev/null || ls "$SDK" | grep 37 || true
       - name: Write local.properties
         run: |
           {
