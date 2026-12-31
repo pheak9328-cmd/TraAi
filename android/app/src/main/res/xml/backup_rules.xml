@@ -9,6 +9,9 @@
    because they hold the same credentials in cleartext.
 -->
 <full-backup-content>
+    <!-- OAuth tokens and the in-flight PKCE verifier: Keystore-bound, same
+         reason as the store above. -->
+    <exclude domain="sharedpref" path="traspotify_oauth_secure.xml" />
     <exclude domain="sharedpref" path="traspotify_auth.xml" />
     <exclude domain="sharedpref" path="traspotify_auth_plain.xml" />
     <exclude domain="sharedpref" path="traspotify_sources.xml" />

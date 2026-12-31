@@ -133,6 +133,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.music.traspotify.auth.DiscordLoginScreen
 import com.music.traspotify.auth.SpotifyLoginScreen
 import com.music.traspotify.auth.WebSessionMode
+import com.music.traspotify.auth.oauth.OAuthDeepLink
+import com.music.traspotify.auth.oauth.OAuthHost
 import com.music.traspotify.auth.YtMusicLoginScreen
 import com.music.traspotify.data.AppUpdateChecker
 import com.music.traspotify.data.LocalMediaRepository
@@ -457,6 +459,8 @@ class MainActivity : AppCompatActivity() {
         // the request already standing by the time TraspotifyApp first reads it.
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
+        // The browser's way back from an OAuth consent screen: traspotify://auth/{provider}.
+        OAuthDeepLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
         setContent {
@@ -576,6 +580,7 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
+        OAuthDeepLink.consume(intent)
         MusicLink.consume(intent)
     }
 }
@@ -976,6 +981,15 @@ private fun TraspotifyApp(
     // An invite is navigation and an action: reveal the Jam settings page now,
     // then let that page join once an account is available. Keeping the code
     // here lets a sign-in round trip return to the invite it started from.
+    // The return leg of an OAuth sign-in. Completed here rather than on the
+    // screen that started it: the listener may be anywhere when the browser
+    // closes, and after a process death there is no such screen left.
+    val incomingAuthReturn by OAuthDeepLink.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(incomingAuthReturn) {
+        val uri = incomingAuthReturn ?: return@LaunchedEffect
+        OAuthHost.complete(uri)
+        OAuthDeepLink.handled()
+    }
     LaunchedEffect(incomingJamInvite) {
         val invite = incomingJamInvite ?: return@LaunchedEffect
         activeJamInviteCode = invite.code

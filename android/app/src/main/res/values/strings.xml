@@ -1499,4 +1499,26 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
+
+    <!-- Official OAuth sign-in (auth/oauth). Its own group in Account, because
+         it is a different kind of credential from the in-app browser session
+         above it: granted here, revocable at the provider, no password typed
+         into the app. -->
+    <string name="oauth_group_header">Official sign-in (OAuth)</string>
+    <string name="oauth_group_footer">Signs in through the browser with an official OAuth 2.0 connection, and stores the result encrypted on this device. YouTube Music playback and Spotify Canvas still use the in-app browser session — an OAuth token cannot replace those, so both stay as they are.</string>
+    <string name="oauth_provider_google">Google account</string>
+    <string name="oauth_tap_to_connect">Tap to connect</string>
+    <string name="oauth_waiting_for_browser">Waiting for the browser…</string>
+    <string name="oauth_not_configured">Not set up in this build</string>
+    <string name="oauth_disconnect_provider">Disconnect %1$s</string>
+    <string name="oauth_connected_provider">Connected to %1$s</string>
+    <string name="oauth_cancelled">Sign-in cancelled</string>
+    <string name="oauth_no_browser">No browser is installed, so the sign-in page cannot be opened</string>
+    <string name="oauth_error_secure_storage">This device\'s secure storage is unavailable, so the sign-in cannot be saved</string>
+    <string name="oauth_error_network">Could not reach the sign-in service. Check the connection and try again</string>
+    <string name="oauth_error_state">The sign-in reply did not match this app\'s request. Try again</string>
+    <string name="oauth_error_expired">That sign-in took too long and has expired. Try again</string>
+    <string name="oauth_error_provider">The provider refused the sign-in</string>
+    <string name="oauth_error_already_used">That sign-in link was already used, or came from another app</string>
+    <string name="oauth_error_generic">Sign-in failed</string>
 </resources>

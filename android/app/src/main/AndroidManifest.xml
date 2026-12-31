@@ -249,6 +249,30 @@
             </intent-filter>
 
             <!--
+              The browser's way back from an OAuth consent screen:
+              traspotify://auth/google, traspotify://auth/spotify.
+
+              A separate filter from the party one above rather than a path
+              prefix on it: the two hosts are different features with different
+              parsers, and a filter that matched both would hand invite links to
+              the auth code path as well.
+
+              Custom scheme, not an https App Link, and that is the provider's
+              rule rather than a preference — Spotify's dashboard accepts a
+              custom scheme for mobile apps, and Google returns through the
+              project's HTTPS callback, which 302s to this link (see
+              OAuthProviderConfig.Relay). No token is ever in this URL.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="traspotify"
+                    android:host="auth" />
+            </intent-filter>
+
+            <!--
               Share → Traspotify, from YT Music's own share sheet or from
               anywhere a link can be sent. The text is whatever the sending app
               wrote around the URL, so the URL is picked out of it rather than
