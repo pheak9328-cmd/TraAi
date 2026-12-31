@@ -57,15 +57,6 @@ val oauthRelayUrl: String = (
     ).trim().trimEnd('/')
 
 /*
- * Whether Spotify goes through the relay instead of the direct PKCE flow.
- *
- * Off by default, because Spotify does accept a custom-scheme redirect for
- * mobile apps and the direct flow needs no server in the middle. Turn it on with
- * `oauth.relay.spotify=true` in local.properties (or the environment) when the
- * dashboard refuses `traspotify://auth/spotify`; the relay is deployed and
- * already serves /api/auth/spotify/*.
- */
-/*
  * Whether Last.fm calls are signed by the deployment instead of here.
  *
  * Off by default: the relay sees the user's session key (the signature covers
@@ -79,6 +70,15 @@ val lastfmViaRelay: Boolean = (
         ?: "false"
     ).trim().equals("true", ignoreCase = true)
 
+/*
+ * Whether Spotify goes through the relay instead of the direct PKCE flow.
+ *
+ * Off by default, because Spotify does accept a custom-scheme redirect for
+ * mobile apps and the direct flow needs no server in the middle. Turn it on with
+ * `oauth.relay.spotify=true` in local.properties (or the environment) when the
+ * dashboard refuses `traspotify://auth/spotify`; the relay is deployed and
+ * already serves /api/auth/spotify/*.
+ */
 val oauthRelaySpotify: Boolean = (
     localProps.getProperty("oauth.relay.spotify")
         ?: System.getenv("OAUTH_RELAY_SPOTIFY")

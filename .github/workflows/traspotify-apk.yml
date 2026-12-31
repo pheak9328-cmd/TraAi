@@ -34,46 +34,6 @@ jobs:
           echo "sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.0.12077973" || true
-      # The runner image now ships API 37 only as *minor-versioned* platforms
-      # (`platforms/android-37.0`, whose `source.properties` says
-      # `AndroidVersion.ApiLevel=37.0`), and no longer publishes
-      # `platforms;android-37` at all. AGP 8.10 predates minor API levels, looks
-      # the platform up by the hash string `android-37`, finds nothing, and
-      # reports the misleading "project ':app' does not specify `compileSdk`".
-      #
-      # So this builds the platform AGP is looking for: a directory that shares
-      # everything with the real one (android.jar included, by symlink) and
-      # differs only in the two lines that declare the API level as a plain 37.
-      # A CI workaround for an SDK packaging change, not a change to the app.
-      - name: Provide the API 37 platform AGP 8.10 looks for
-        run: |
-          SDK="$ANDROID_HOME/platforms"
-          if [ -f "$SDK/android-37/source.properties" ] && ! grep -q 'ApiLevel=37\.0' "$SDK/android-37/source.properties"; then
-            echo "android-37 already present"
-            exit 0
-          fi
-          BASE=$(ls -d "$SDK"/android-37.* 2>/dev/null | sort -V | head -1)
-          if [ -z "$BASE" ]; then
-            echo "::warning::no android-37.* platform on this runner"
-            exit 0
-          fi
-          sudo rm -rf "$SDK/android-37"
-          sudo mkdir -p "$SDK/android-37"
-          for entry in "$BASE"/*; do
-            name=$(basename "$entry")
-            if [ "$name" != "source.properties" ] && [ "$name" != "package.xml" ]; then
-              sudo ln -sfn "$entry" "$SDK/android-37/$name"
-            fi
-          done
-          # `Pkg.Desc` and the api level, with the minor version removed; AGP
-          # parses this file, not the directory name, for the level itself.
-          sudo cp "$BASE/source.properties" "$SDK/android-37/source.properties"
-          sudo sed -i -e 's/^AndroidVersion\.ApiLevel=.*/AndroidVersion.ApiLevel=37/' "$SDK/android-37/source.properties"
-          if [ -f "$BASE/package.xml" ]; then
-            sudo cp "$BASE/package.xml" "$SDK/android-37/package.xml"
-            sudo sed -i -e 's#platforms;android-37\.[0-9]*#platforms;android-37#g' "$SDK/android-37/package.xml"
-          fi
-          echo "::notice title=SDK::android-37 built from $(basename "$BASE"): $(grep -E 'ApiLevel|Pkg.Desc' "$SDK/android-37/source.properties" | tr '\n' ' ')"
       - name: Write local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
       # Fixed debug key (see ci/README.md): every release must share one
@@ -98,6 +58,9 @@ jobs:
           echo "Building Traspotify v$VN"
       - name: Build installable Traspotify APK
         run: ./gradlew :app:assembleProdRelease --stacktrace --max-workers=2
+      # A release is the last place to find out a unit test does not pass.
+      - name: Unit tests
+        run: ./gradlew :app:testProdReleaseUnitTest --stacktrace --max-workers=2
       - name: Collect APK + Automix models
         run: |
           mkdir -p out

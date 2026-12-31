@@ -17,9 +17,6 @@ concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: write
-
 jobs:
   web:
     name: Web typecheck + tests
@@ -71,42 +68,6 @@ jobs:
       # here: an unconfigured build is a supported state, and the settings row
       # says so instead of failing. Set the repository variables to build with
       # real ones.
-      # The runner image now ships API 37 only as *minor-versioned* platforms
-      # (`platforms/android-37.0`, whose `source.properties` says
-      # `AndroidVersion.ApiLevel=37.0`), and no longer publishes
-      # `platforms;android-37` at all. AGP 8.10 predates minor API levels, looks
-      # the platform up by the hash string `android-37`, finds nothing, and
-      # reports the misleading "project ':app' does not specify `compileSdk`".
-      #
-      # So this builds the platform AGP is looking for: a directory that shares
-      # everything with the real one (android.jar included, by symlink) and
-      # differs only in the two lines that declare the API level as a plain 37.
-      # A CI workaround for an SDK packaging change, not a change to the app.
-      - name: Provide the API 37 platform AGP 8.10 looks for
-        run: |
-          SDK="$ANDROID_HOME/platforms"
-          if [ -f "$SDK/android-37/source.properties" ] && ! grep -qE 'MinorApiLevel|ApiLevel=37\.' "$SDK/android-37/source.properties"; then
-            echo "android-37 already present"
-            exit 0
-          fi
-          BASE=$(ls -d "$SDK"/android-37.* 2>/dev/null | sort -V | head -1)
-          if [ -z "$BASE" ]; then
-            echo "::warning::no android-37.* platform on this runner"
-            exit 0
-          fi
-          sudo rm -rf "$SDK/android-37"
-          sudo cp -a "$BASE" "$SDK/android-37"
-          for f in "$SDK/android-37/source.properties" "$SDK/android-37/package.xml"; do
-            [ -f "$f" ] || continue
-            sudo sed -i -E \
-              -e 's/^AndroidVersion\.ApiLevel=.*/AndroidVersion.ApiLevel=37/' \
-              -e '/MinorApiLevel/d' \
-              -e '/ExtensionLevel/d' \
-              -e 's#platforms;android-37\.[0-9]+#platforms;android-37#g' \
-              -e 's#<display-name>Android SDK Platform 37\.[0-9]+</display-name>#<display-name>Android SDK Platform 37</display-name>#' \
-              "$f"
-          done
-          echo "::notice title=SDK::$(grep -E 'ApiLevel|Pkg.Desc' "$SDK/android-37/source.properties" | tr '\n' ' ')"
       - name: Write local.properties
         run: |
           {
@@ -143,39 +104,11 @@ jobs:
           echo "--- local.properties ---"; cat local.properties
           echo "--- compileSdk/targetSdk in app ---"; grep -n "compileSdk\|targetSdk" app/build.gradle.kts | head
           echo "--- gradle ---"; ./gradlew --version 2>&1 | tail -12
-      # Reads the Android extension before AGP's own afterEvaluate callback can
-      # fail the build, so a "does not specify compileSdk" report can be checked
-      # against what the extension actually holds.
-      - name: Probe the Android extension
-        continue-on-error: true
-        run: |
-          cat > /tmp/probe.gradle.kts <<'EOF'
-          gradle.beforeProject { p ->
-              p.afterEvaluate {
-                  val ext = p.extensions.findByName("android")
-                  if (ext == null) {
-                      println("PROBE ${p.path}: no android extension")
-                  } else {
-                      val value = runCatching {
-                          ext.javaClass.getMethod("getCompileSdkVersion").invoke(ext)
-                      }.getOrElse { "err:${it.message}" }
-                      println("PROBE ${p.path}: ext=${ext.javaClass.name} compileSdkVersion=$value")
-                  }
-              }
-          }
-          EOF
-          ./gradlew -I /tmp/probe.gradle.kts :app:assembleProdDebug --dry-run -q 2>&1 \
-            | grep '^PROBE' | while IFS= read -r line; do echo "::notice title=Probe::$line"; done
-      - name: Instrument the app build script
-        run: |
-          printf '\nprintln("INSTRUMENT end: compileSdk=" + runCatching { extensions.getByName("android").javaClass.getMethod("getCompileSdk").invoke(extensions.getByName("android")) }.getOrElse { "err" } + " namespace=" + runCatching { extensions.getByName("android").javaClass.getMethod("getNamespace").invoke(extensions.getByName("android")) }.getOrElse { "err" })\n' >> app/build.gradle.kts
-          tail -3 app/build.gradle.kts
       - name: Assemble debug APK
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 \
-            -I ci/probe.init.gradle 2>&1 | tee /tmp/gradle-assemble.log
+          ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-assemble.log
       - name: Unit tests
         shell: bash
         run: |
@@ -232,28 +165,6 @@ jobs:
               if line.strip():
                   print(f'::error title=Gradle tail::{line.strip()[:400]}')
           PY
-      # The raw log is not downloadable from this environment and the check-run
-      # annotations truncate it, so on failure it is committed to the branch it
-      # ran on — `[skip ci]` keeps that commit from starting another run.
-      - name: Commit the failure log for inspection
-        if: failure()
-        run: |
-          cd "$GITHUB_WORKSPACE"
-          {
-            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-            echo "commit: $GITHUB_SHA"
-            echo
-            for f in /tmp/gradle-*.log; do
-              echo "===== $f"
-              head -c 200000 "$f" 2>/dev/null || true
-              echo
-            done
-          } > ci-failure.log
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f ci-failure.log
-          git commit -m "ci: failure log from run $GITHUB_RUN_ID [skip ci]" || exit 0
-          git push origin HEAD:"${GITHUB_REF_NAME}" || echo "::warning::could not push the log"
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
