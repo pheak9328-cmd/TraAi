@@ -148,6 +148,29 @@ jobs:
           echo "--- local.properties ---"; cat local.properties
           echo "--- compileSdk/targetSdk in app ---"; grep -n "compileSdk\|targetSdk" app/build.gradle.kts | head
           echo "--- gradle ---"; ./gradlew --version 2>&1 | tail -12
+      # Reads the Android extension before AGP's own afterEvaluate callback can
+      # fail the build, so a "does not specify compileSdk" report can be checked
+      # against what the extension actually holds.
+      - name: Probe the Android extension
+        continue-on-error: true
+        run: |
+          cat > /tmp/probe.gradle.kts <<'EOF'
+          gradle.beforeProject { p ->
+              p.afterEvaluate {
+                  val ext = p.extensions.findByName("android")
+                  if (ext == null) {
+                      println("PROBE ${p.path}: no android extension")
+                  } else {
+                      val value = runCatching {
+                          ext.javaClass.getMethod("getCompileSdkVersion").invoke(ext)
+                      }.getOrElse { "err:${it.message}" }
+                      println("PROBE ${p.path}: ext=${ext.javaClass.name} compileSdkVersion=$value")
+                  }
+              }
+          }
+          EOF
+          ./gradlew -I /tmp/probe.gradle.kts :app:assembleProdDebug --dry-run -q 2>&1 \
+            | grep '^PROBE' | while IFS= read -r line; do echo "::notice title=Probe::$line"; done
       - name: Assemble debug APK
         shell: bash
         run: |
