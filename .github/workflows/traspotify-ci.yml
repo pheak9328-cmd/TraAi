@@ -91,7 +91,14 @@ jobs:
               echo "::warning::no android-37 platform on this runner; compileSdk 37 will not resolve"
             fi
           fi
-          grep -E 'ApiLevel|Pkg.Desc' "$SDK/android-37/source.properties" 2>/dev/null || ls "$SDK" | grep 37 || true
+          echo "platform dir: $(ls "$SDK" | grep 37 | tr '\n' ' ')"
+          echo "::notice title=Probe::platforms=$(ls "$SDK" | grep -c .)"
+          echo "::notice title=Probe::android-37 resolved=$(readlink -f "$SDK/android-37" 2>/dev/null || echo missing)"
+          echo "::notice title=Probe::source.properties=$(grep -E 'ApiLevel|Pkg.Desc|MinorApiLevel' "$SDK/android-37/source.properties" 2>/dev/null | tr '\n' ' ' || echo none)"
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
+          echo "::notice title=Probe::repo has android-37=$("$SDKMANAGER" --list 2>/dev/null | grep -cE 'platforms;android-37($| )')"
+          echo "::notice title=Probe::repo has android-37.0=$("$SDKMANAGER" --list 2>/dev/null | grep -cE 'platforms;android-37\.0')"
+          echo "::notice title=Probe::agp=$(${ANDROID_HOME:+true} && grep -nE 'com.android.application|agp' build.gradle.kts gradle/libs.versions.toml 2>/dev/null | head -4 | tr '\n' ' ')"
       - name: Write local.properties
         run: |
           {
