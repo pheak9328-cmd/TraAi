@@ -28,7 +28,23 @@ next reader does not have to re-derive it.
 
 ## High
 
-### H1 — The unit-test suite cannot pass as checked in *(reported)*
+### H0 — The registered Google redirect URI had no handler *(fixed)*
+
+`OAuthProviderConfig.Relay.redirectUri` — and the URI in the console steps —
+was `https://<site>/api/auth/google/callback`, and the relay shipped only
+`api/auth/callback.js`. Vercel maps a request to `api/<path>.js` and does not
+fall back to a neighbouring file, so that address was a 404 in the middle of
+every Google sign-in. Found while adding the Spotify callback, which is the only
+reason the second provider got it right the first time.
+
+Fixed by giving each provider its own file — `api/auth/google/callback.js` and
+`api/auth/spotify/callback.js`, both thin wrappers over `api/_handlers.js` — and
+keeping `api/auth/callback.js` as a Google alias so an already-registered URL
+keeps working. The regression test resolves each provider's advertised callback
+URL against the filesystem, so a URI without a file fails the suite rather than
+a user's sign-in.
+
+### H1 — The language list offered translations that do not exist *(fixed)*
 
 `app/src/test/java/com/music/traspotify/LocaleStringsTest.kt` is parameterised
 over `SUPPORTED_LANGUAGES` (17 tags besides `en`) and asserts, for each,
@@ -52,16 +68,28 @@ It has stayed invisible because CI only builds — `.github/workflows/traspotify
 runs `:app:assembleProdRelease` and nothing else — so no test task has ever
 executed in the pipeline.
 
-Two honest fixes, and which one is right is a product decision, not a code one:
+Fixed by making the three declarations agree with the tree instead of with a
+plan:
 
-1. Translate the base strings into the 17 advertised languages, or
-2. trim `SUPPORTED_LANGUAGES` in `ui/components/AppLanguageDialog.kt` to the
-   languages that actually exist, since today the picker offers 17 choices that
-   change nothing on screen.
+* `IMPLEMENTED_LANGUAGE_TAGS` (`ui/components/AppLanguageDialog.kt`) names the
+  languages that have a catalogue. It is `setOf("en")`, because that is what the
+  repository contains.
+* `availableLanguages` is `SUPPORTED_LANGUAGES` narrowed to that set, and the
+  picker renders it. With one entry the Settings row is not shown at all, so the
+  app no longer offers a language list that changes nothing.
+* `res/xml/locales_config.xml` now lists only `en` — the same lie was visible in
+  Android's own per-app language screen, which read that file.
+* `LocaleStringsTest` no longer hard-codes seventeen languages. It discovers the
+  real `values-<qualifier>/strings.xml` files and holds three things together:
+  every catalogue is complete, every declared language has one, and every
+  catalogue belongs to a language the picker offers. A half-translated
+  `values-es` fails it; a complete one that nobody exposed fails it too.
+  `LocalizationTest` asserts the same set reaches `locales_config.xml`.
 
-Not done here: either changes what users see, and the task said to keep the UI
-unchanged unless a fix requires it. This is also why
-`:app:testProdDebugUnitTest` cannot be claimed green from this branch.
+Translating into the other sixteen languages is still the better outcome, and
+still a translation job rather than a code one. When a catalogue lands, add its
+tag to `IMPLEMENTED_LANGUAGE_TAGS` and its `<locale>` line, and the tests above
+start enforcing it.
 
 ### H2 — The Last.fm API secret is compiled into the APK *(reported)*
 
@@ -150,6 +178,31 @@ limits" rather than papered over.
 group collects, so every token read — including background refreshes — looked
 like a connection change. It no longer does; only a completed sign-in or a
 disconnect bumps it.
+
+## Second pass: the parts a grep can still reach
+
+`MainActivity.kt`, `PlaybackService` and the native tree were out of scope for
+the first pass, so a second one went after the defects that are visible in a
+pattern even at that size — and found nothing above Low:
+
+| Pattern | What was found |
+| --- | --- |
+| Exported components | 3 services and 24 activity aliases are exported. Every one is justified where it is declared: `PlaybackService` needs `MediaLibraryService` for Android Auto and the watch; `WearCommandService` is gated by Wearable's own delivery rules and a path prefix; `PlaybackTile` requires `BIND_QUICK_SETTINGS_TILE`. No exported receiver takes an unprotected action (`PlaybackSyncApproval`, `MediaWidgetActions` are `exported="false"` and reached only by this app's PendingIntents) |
+| Foreground services | `dataSync` and `mediaPlayback` types are declared **and** their permissions (`FOREGROUND_SERVICE_DATA_SYNC`, `…_MEDIA_PLAYBACK`) — the Android 14 crash this usually causes is not present, including on the merged WorkManager service |
+| `rawQuery` / `execSQL` | none in the app; the only SQL is Room-generated |
+| `CoroutineScope(...)` without a parent job | 15 sites, all long-lived singletons with `SupervisorJob` + `Dispatchers.IO`, plus `rememberCoroutineScope` in composition. The one detached scope (`CrossfadeController:4488`, `NonCancellable` for cleanup after cancellation) is deliberate |
+| `catch (Throwable)` | 44 sites, sampled: they clean up and rethrow (`throw e`) rather than swallowing, so `CancellationException` still propagates |
+| Receivers | registered and unregistered in pairs (`BluetoothAudioTracker`, `AudioOutput`, `UsbDirectDevices`), with the API 33 `RECEIVER_NOT_EXPORTED`/`EXPORTED` flag handled per case |
+| Bitmap decoding | one embedded-artwork `decodeByteArray` without `inSampleSize` (`download/MediaTagger.kt:455`) — **L4 below** |
+| `intent.data!!` / `getStringExtra(…)!!` | none |
+
+### L4 — Embedded artwork is decoded at full resolution *(reported)*
+
+`download/MediaTagger.kt:455` decodes the picture frame of an audio file with
+no `inBitmap`/`inSampleSize`, so a release with a 20-megapixel cover allocates
+80 MB for a tag preview. Real files are small, which is why it has not hurt, but
+the decoder is the wrong place to trust the input. Not changed here: the fix
+needs the caller's target size, and that lives in the UI.
 
 ## Checked and clean (recorded so it need not be re-checked)
 
