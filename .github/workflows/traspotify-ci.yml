@@ -93,13 +93,48 @@ jobs:
       - run: chmod +x gradlew
       # The exact commands the brief asks for: debug APK, the app's unit tests,
       # and the shared-UI JVM tests. `tee` keeps the output because the job log
-      # is not always downloadable, while a check-run annotation always is.
+      # is not always downloadable, while a check-run annotation always is —
+      # and `pipefail` is what keeps `tee` from turning a failed Gradle run into
+      # a successful one. A green step here means Gradle exited zero, not that
+      # the file was written.
       - name: Assemble debug APK
-        run: ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-assemble.log
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-assemble.log
       - name: Unit tests
-        run: ./gradlew :app:testProdDebugUnitTest --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-app-tests.log
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:testProdDebugUnitTest --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-app-tests.log
       - name: Shared UI tests
-        run: ./gradlew :sharedUi:jvmTest --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-shared-tests.log
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :sharedUi:jvmTest --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-shared-tests.log
+      # The counts, as an annotation, so a green build says how much it proved.
+      - name: Test totals
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          suites = glob.glob('app/build/test-results/**/*.xml', recursive=True) \
+                   + glob.glob('sharedUi/build/test-results/**/*.xml', recursive=True)
+          total = failed = errored = skipped = 0
+          for path in suites:
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception:
+                  continue
+              total += int(root.get('tests') or 0)
+              failed += int(root.get('failures') or 0)
+              errored += int(root.get('errors') or 0)
+              skipped += int(root.get('skipped') or 0)
+          summary = (f"{total} tests, {failed} failures, {errored} errors, "
+                     f"{skipped} skipped, in {len(suites)} suites")
+          print(summary)
+          print(f"::notice title=Android unit tests::{summary}")
+          PY
       # Annotations are readable through the check-run API, so the reason for a
       # red build travels even when the raw log cannot be fetched.
       - name: Annotate failures
