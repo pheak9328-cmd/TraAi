@@ -17,7 +17,7 @@ import com.music.traspotify.BuildConfig
  */
 object OAuthConfigs {
 
-    /** The site that serves `/api/auth/*`; also the Google callback's origin. */
+    /** The site that serves the `/api/auth/` routes; also the Google callback's origin. */
     fun relayBaseUrl(): String = BuildConfig.OAUTH_RELAY_URL.trim().trimEnd('/')
 
     fun forProvider(provider: OAuthProvider): OAuthProviderConfig = choose(

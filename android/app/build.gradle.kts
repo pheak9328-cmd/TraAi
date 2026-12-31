@@ -77,7 +77,7 @@ val lastfmViaRelay: Boolean = (
  * mobile apps and the direct flow needs no server in the middle. Turn it on with
  * `oauth.relay.spotify=true` in local.properties (or the environment) when the
  * dashboard refuses `traspotify://auth/spotify`; the relay is deployed and
- * already serves /api/auth/spotify/*.
+ * already serves the /api/auth/spotify/ routes.
  */
 val oauthRelaySpotify: Boolean = (
     localProps.getProperty("oauth.relay.spotify")

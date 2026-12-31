@@ -140,11 +140,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Traspotify-APK
-          path: android/out/Traspotify.apk
+          path: |
+            android/out/Traspotify.apk
+            android/out/Traspotify-v*.apk
+            android/out/model_*.onnx
       # Publish a versioned GitHub release after each successful main push.
       # The app's optional in-app notice remains separately controlled by the
       # Admin Dashboard; installing from the notice always requires user action.
+      # Main only: a dispatch from a branch builds the APK as an artifact, so a
+      # test build cannot move the `v*` tag or the site's download link.
       - name: Publish versioned GitHub release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.name }}
