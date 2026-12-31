@@ -54,7 +54,7 @@ executed in the pipeline.
 
 Two honest fixes, and which one is right is a product decision, not a code one:
 
-1. Translate the 1,307 base strings into the 17 advertised languages, or
+1. Translate the base strings into the 17 advertised languages, or
 2. trim `SUPPORTED_LANGUAGES` in `ui/components/AppLanguageDialog.kt` to the
    languages that actually exist, since today the picker offers 17 choices that
    change nothing on screen.
@@ -70,7 +70,8 @@ is a plain string in `classes.dex`:
 
 ```
 $ grep -n 'LASTFM_SECRET' android/app/build.gradle.kts
-84:        buildConfigField("String", "LASTFM_SECRET", …)
+33:    localProps.getProperty("LASTFM_SECRET")        # read from local.properties / env
+118:        buildConfigField("String", "LASTFM_SECRET", …)   # and written into the APK
 ```
 
 Anyone can extract it with `apktool d` and sign scrobbles as this application,
