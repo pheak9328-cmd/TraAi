@@ -57,6 +57,21 @@ val oauthRelayUrl: String = (
     ).trim().trimEnd('/')
 
 /*
+ * Whether Spotify goes through the relay instead of the direct PKCE flow.
+ *
+ * Off by default, because Spotify does accept a custom-scheme redirect for
+ * mobile apps and the direct flow needs no server in the middle. Turn it on with
+ * `oauth.relay.spotify=true` in local.properties (or the environment) when the
+ * dashboard refuses `traspotify://auth/spotify`; the relay is deployed and
+ * already serves /api/auth/spotify/*.
+ */
+val oauthRelaySpotify: Boolean = (
+    localProps.getProperty("oauth.relay.spotify")
+        ?: System.getenv("OAUTH_RELAY_SPOTIFY")
+        ?: "false"
+    ).trim().equals("true", ignoreCase = true)
+
+/*
  * Where Listen Together's party server lives. Not a credential — it is a public
  * URL, and every device in a party has to be pointed at the same one — but it is
  * deployment-specific rather than a property of the source, which is what puts
@@ -136,6 +151,7 @@ android {
             "OAUTH_RELAY_URL",
             "\"${oauthRelayUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
+        buildConfigField("boolean", "OAUTH_RELAY_SPOTIFY", "$oauthRelaySpotify")
         // Which release assets are this app's: the phone and TV APKs ship in
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.

@@ -20,12 +20,37 @@ object OAuthConfigs {
     /** The site that serves `/api/auth/*`; also the Google callback's origin. */
     fun relayBaseUrl(): String = BuildConfig.OAUTH_RELAY_URL.trim().trimEnd('/')
 
-    fun forProvider(provider: OAuthProvider): OAuthProviderConfig = when (provider) {
-        OAuthProvider.GOOGLE -> OAuthProviderConfig.Relay(provider, relayBaseUrl())
+    fun forProvider(provider: OAuthProvider): OAuthProviderConfig = choose(
+        provider = provider,
+        relayBaseUrl = relayBaseUrl(),
+        relaySpotify = BuildConfig.OAUTH_RELAY_SPOTIFY,
+        spotifyClientId = BuildConfig.SPOTIFY_OAUTH_CLIENT_ID,
+    )
 
-        OAuthProvider.SPOTIFY -> OAuthProviderConfig.Direct(
+    /**
+     * Which shape a provider uses, with every input passed in rather than read
+     * from [BuildConfig] — the switching rules are worth a JVM test, and this
+     * build's own values are blank in a test run.
+     *
+     * Google is always relayed: its installed-app client cannot use this app's
+     * custom scheme, and the one it can use is off by default for new clients.
+     * Spotify is direct unless `oauth.relay.spotify=true` asks for the relay,
+     * which exists for the case where the dashboard refuses the custom scheme.
+     * Asking for the relay without a site URL falls back to direct rather than
+     * to a browser page that can only fail.
+     */
+    fun choose(
+        provider: OAuthProvider,
+        relayBaseUrl: String,
+        relaySpotify: Boolean,
+        spotifyClientId: String,
+    ): OAuthProviderConfig {
+        val base = relayBaseUrl.trim().trimEnd('/')
+        if (provider == OAuthProvider.GOOGLE) return OAuthProviderConfig.Relay(provider, base)
+        if (relaySpotify && base.isNotBlank()) return OAuthProviderConfig.Relay(provider, base)
+        return OAuthProviderConfig.Direct(
             provider = provider,
-            clientId = BuildConfig.SPOTIFY_OAUTH_CLIENT_ID.trim(),
+            clientId = spotifyClientId.trim(),
             authorizeEndpoint = OAuthEndpoints.SPOTIFY_AUTHORIZE,
             tokenEndpoint = OAuthEndpoints.SPOTIFY_TOKEN,
             // Registered in the Spotify dashboard exactly like this, scheme and
