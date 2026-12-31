@@ -168,21 +168,10 @@ jobs:
           ./gradlew -I /tmp/probe.gradle.kts :app:assembleProdDebug --dry-run -q 2>&1 \
             | grep '^PROBE' | while IFS= read -r line; do echo "::notice title=Probe::$line"; done
       - name: Assemble debug APK
-        id: build37
-        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
           ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-assemble.log
-      # The release command the main pipeline has always used, run unchanged:
-      # if this fails the same way, the app module cannot be configured on this
-      # runner at all, which is an environment problem rather than a debug one.
-      - name: Assemble release APK (diagnostic)
-        if: steps.build37.outcome == 'failure'
-        shell: bash
-        run: |
-          set -euo pipefail
-          ./gradlew :app:assembleProdRelease --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-36.log
       - name: Unit tests
         shell: bash
         run: |
