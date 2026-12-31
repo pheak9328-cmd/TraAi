@@ -156,6 +156,16 @@ jobs:
               except OSError:
                   pass
           lines = log.splitlines()
+          # Kotlin/ninja say it on a line starting with `e:` - that line is the
+          # error, and the "What went wrong" window below rarely repeats it.
+          seen = set()
+          for line in lines:
+              text = line.strip()
+              if text.startswith('e: ') and text not in seen:
+                  seen.add(text)
+                  print(f'::error title=Compiler::{text[:900]}')
+              if len(seen) >= 30:
+                  break
           start = next((i for i, l in enumerate(lines) if 'What went wrong' in l), max(0, len(lines) - 60))
           window = lines[start:start + 46]
           for line in window:
