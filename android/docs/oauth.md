@@ -6,6 +6,7 @@ token in a URL.**
 | Provider | Flow | Returns through |
 | --- | --- | --- |
 | Spotify | Authorization Code + PKCE, public client | `traspotify://auth/spotify` (straight to the app) |
+| Spotify, relayed | Authorization Code + PKCE, still no secret | `https://<site>/api/auth/spotify/callback` → `traspotify://auth/spotify?code=<one-time code>` |
 | Google | Authorization Code + PKCE, secret held by the web backend | `https://<site>/api/auth/google/callback` → `traspotify://auth/google?code=<one-time code>` |
 
 This is *additional* to the in-app browser sessions, not a replacement for
@@ -49,6 +50,25 @@ leaves the device, and there is no server in the middle.
    no secret.
 4. The tokens are written to EncryptedSharedPreferences, and the account label
    is read from `/v1/me` with the new token.
+
+### Spotify (relayed, `oauth.relay.spotify=true`)
+
+Identical to the direct flow from the app's side — `begin`, `state`, expiry,
+claim secret, encrypted store — with the same server hop as Google. The only
+difference is that Spotify's exchange is still the public-client shape: the
+server sends `client_id` and `code_verifier` and **no** client secret, because
+there is none to send. It exists for the case where a dashboard refuses the
+custom scheme.
+
+1. `begin` opens
+   `https://<site>/api/auth/start?provider=spotify&state=…&claim_challenge=…&app_redirect=traspotify%3A%2F%2Fauth%2Fspotify`.
+2. The server seals its own verifier into the cookie and redirects to
+   `https://accounts.spotify.com/authorize` with the five `user-*` scopes and
+   `code_challenge_method=S256`.
+3. Spotify returns to `https://<site>/api/auth/spotify/callback`, which
+   exchanges the code (no secret), reads `/v1/me` for the account label, and
+   seals the tokens into a one-time code.
+4. The app redeems that code at `/api/auth/claim` with the claim secret it kept.
 
 ### Google (relay)
 
@@ -139,6 +159,9 @@ official connection was added beside it.
 ```properties
 SPOTIFY_OAUTH_CLIENT_ID=<Spotify app client id>
 OAUTH_RELAY_URL=https://traspotify.vercel.app
+# Optional: send Spotify through the relay instead of straight into the app.
+# Only needed if the dashboard refuses traspotify://auth/spotify.
+oauth.relay.spotify=false
 ```
 
 Both are public values. Neither provider's client secret is read by Gradle.
@@ -152,10 +175,12 @@ GOOGLE_OAUTH_CLIENT_ID=<…>.apps.googleusercontent.com
 GOOGLE_OAUTH_CLIENT_SECRET=<…>          # server only, never in the app
 AUTH_RELAY_SECRET=<32+ random bytes>    # seals the cookie and the one-time code
 AUTH_PUBLIC_URL=https://traspotify.vercel.app
+SPOTIFY_OAUTH_CLIENT_ID=<Spotify app client id>   # only for oauth.relay.spotify=true
 ```
 
 Missing variables are reported on the page by name rather than as a blank
-failure.
+failure — and named *per provider*: a Spotify request missing its id says
+`SPOTIFY_OAUTH_CLIENT_ID`, never the Google one.
 
 ### Console setup
 
@@ -183,9 +208,12 @@ Google Cloud Console (project → APIs & Services → Credentials):
 Spotify Developer Dashboard (your app → Settings):
 
 1. Redirect URI, exactly:
-   * `traspotify://auth/spotify`
-   *(This is the value the app sends. Spotify compares it character for
-   character — no trailing slash.)*
+   * `traspotify://auth/spotify` — the default, direct flow.
+   * `https://traspotify.vercel.app/api/auth/spotify/callback` — **only** if you
+     build with `oauth.relay.spotify=true`. Registering both is harmless and lets
+     you switch without editing the dashboard.
+   *(Spotify compares redirect URIs character for character — no trailing slash,
+   no http.)*
 2. Copy the **Client ID** into `SPOTIFY_OAUTH_CLIENT_ID`. Do not use the client
    secret anywhere in the app; the flow is a public client with PKCE.
 3. Scopes requested: `user-read-email`, `user-read-private`,
@@ -205,11 +233,18 @@ Spotify Developer Dashboard (your app → Settings):
   the WebView session does, keep working).
 * **Spotify has no revoke endpoint.** Disconnecting deletes the local tokens and
   leaves the grant for the listener to remove at spotify.com/account/apps.
-* **Spotify's redirect rules.** If their dashboard ever refuses the custom
-  scheme for your account, the fix is a Spotify branch in `web/api/auth/*`
-  (same relay the Google flow uses) plus pointing
-  `OAuthConfigs.forProvider(SPOTIFY)` at `OAuthProviderConfig.Relay`. Not
-  implemented today, because their documentation still accepts custom schemes.
+* **Spotify's redirect rules.** Their documentation still accepts a custom
+  scheme, so the app's default is the direct flow. If the dashboard refuses it
+  for your account, set `oauth.relay.spotify=true`: the relay already serves
+  `/api/auth/spotify/*` with the same state/cookie/claim rules as Google's, and
+  `OAuthConfigsTest` covers the switch. Spotify's exchange stays secretless
+  either way.
+* **Callback paths are files, not rewrites.** Vercel maps
+  `api/auth/<provider>/callback.js` to `/api/auth/<provider>/callback` and does
+  not fall back to `api/auth/callback.js`, so a redirect URI whose file is
+  missing is a 404 in the middle of a sign-in. There is a test for it
+  (`has a real file for every provider callback it advertises`) because that is
+  exactly what this branch had before it was fixed.
 * **No OAuth has been exercised against a live provider from this sandbox.**
   The network here reaches npm and GitHub only. The flows are covered by
   unit tests on both sides (`OAuth*Test.kt`, `app/src/auth/relay.test.ts`) and

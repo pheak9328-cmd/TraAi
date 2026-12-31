@@ -1,8 +1,9 @@
 import {
+  SUPPORTED_PROVIDERS,
   isConfigured,
   open,
   readJsonBody,
-  readConfig,
+  readProviderConfig,
   secretMatches,
   sendJson,
   sha256Base64url,
@@ -21,7 +22,10 @@ import {
  * Stateless, like everything else in this relay, so "one-time" is enforced by
  * the short expiry rather than by burning the code: 120 seconds is under the
  * time it takes to notice, copy and reuse it, and the tokens behind it stay
- * revocable at Google either way.
+ * revocable at the provider either way.
+ *
+ * The provider is part of the request because the code is sealed for exactly one
+ * of them: a code issued for Google is refused here when presented as Spotify.
  */
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
@@ -30,21 +34,23 @@ export default async function handler(req, res) {
     return sendJson(res, 405, { error: 'method_not_allowed' });
   }
 
-  const config = readConfig();
-  if (!isConfigured(config)) {
-    return sendJson(res, 503, { error: 'not_configured' });
-  }
-
   const body = readJsonBody(req);
   if (!body) return sendJson(res, 400, { error: 'invalid_request' });
 
   const { provider, code, claim } = body;
-  if (provider !== 'google') return sendJson(res, 400, { error: 'unsupported_provider' });
+  if (typeof provider !== 'string' || !SUPPORTED_PROVIDERS.has(provider)) {
+    return sendJson(res, 400, { error: 'unsupported_provider' });
+  }
   if (typeof code !== 'string' || !code) return sendJson(res, 400, { error: 'invalid_request' });
   if (typeof claim !== 'string' || !claim) return sendJson(res, 400, { error: 'invalid_request' });
 
+  const config = readProviderConfig(provider);
+  if (!isConfigured(config)) {
+    return sendJson(res, 503, { error: 'not_configured' });
+  }
+
   const payload = open(config.key, code);
-  if (!payload || payload.kind !== 'google-claim' || payload.provider !== 'google') {
+  if (!payload || payload.kind !== `${provider}-claim` || payload.provider !== provider) {
     // Expired, tampered with, or issued for something else — all the same
     // answer, because distinguishing them only helps whoever is trying.
     return sendJson(res, 410, { error: 'code_expired' });
@@ -58,7 +64,7 @@ export default async function handler(req, res) {
 
   const expiresIn = Math.max(0, Math.floor((Number(tokens.expires_at || 0) - Date.now()) / 1000));
   return sendJson(res, 200, {
-    provider: 'google',
+    provider,
     access_token: tokens.access_token,
     refresh_token: tokens.refresh_token || undefined,
     token_type: tokens.token_type || 'Bearer',

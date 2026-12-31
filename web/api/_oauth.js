@@ -47,7 +47,50 @@ export const GOOGLE_SCOPES = [
   'https://www.googleapis.com/auth/youtube.readonly',
 ];
 
-export const SUPPORTED_PROVIDERS = new Set(['google']);
+export const SPOTIFY_AUTHORIZE_ENDPOINT = 'https://accounts.spotify.com/authorize';
+export const SPOTIFY_TOKEN_ENDPOINT = 'https://accounts.spotify.com/api/token';
+export const SPOTIFY_ME_ENDPOINT = 'https://api.spotify.com/v1/me';
+
+/**
+ * Profile and library reads, and nothing that claims to be playback: Spotify's
+ * public Web API exposes neither playback nor Canvas, so a token from here
+ * cannot stand in for the in-app web session that provides them.
+ */
+export const SPOTIFY_SCOPES = [
+  'user-read-email',
+  'user-read-private',
+  'playlist-read-private',
+  'playlist-read-collaborative',
+  'user-library-read',
+];
+
+/**
+ * What differs between the two providers, in one table.
+ *
+ * `usesSecret` is the whole reason the relay exists for Google and is optional
+ * for Spotify: Google's Web client type cannot exchange a code without its
+ * client secret, while Spotify accepts an authorization-code exchange from a
+ * public client that proves itself with PKCE. The relay keeps the same shape for
+ * both, so the app has one return leg either way.
+ */
+export const PROVIDERS = {
+  google: {
+    id: 'google',
+    authorize: GOOGLE_AUTHORIZE_ENDPOINT,
+    token: GOOGLE_TOKEN_ENDPOINT,
+    scopes: GOOGLE_SCOPES,
+    usesSecret: true,
+  },
+  spotify: {
+    id: 'spotify',
+    authorize: SPOTIFY_AUTHORIZE_ENDPOINT,
+    token: SPOTIFY_TOKEN_ENDPOINT,
+    scopes: SPOTIFY_SCOPES,
+    usesSecret: false,
+  },
+};
+
+export const SUPPORTED_PROVIDERS = new Set(Object.keys(PROVIDERS));
 
 // ---- encoding ----
 
@@ -265,6 +308,105 @@ export async function refreshGoogleToken({
   }, fetchImpl);
 }
 
+/**
+ * The consent URL for either provider.
+ *
+ * Google gets its offline-access parameters; Spotify gets the same PKCE
+ * parameters without them, because Spotify always returns a refresh token to a
+ * `user-*` scope grant and has no `access_type` to ask with.
+ */
+export function buildAuthorizeUrl({
+  provider,
+  clientId,
+  redirectUri,
+  state,
+  codeChallenge,
+  scopes,
+}) {
+  const spec = PROVIDERS[provider];
+  if (!spec) throw new Error(`unknown provider: ${provider}`);
+  if (provider === 'google') {
+    return buildGoogleAuthorizeUrl({ clientId, redirectUri, state, codeChallenge, scopes });
+  }
+  const url = new URL(spec.authorize);
+  url.searchParams.set('client_id', clientId);
+  url.searchParams.set('response_type', 'code');
+  url.searchParams.set('redirect_uri', redirectUri);
+  url.searchParams.set('scope', (scopes || spec.scopes).join(' '));
+  url.searchParams.set('state', state);
+  url.searchParams.set('code_challenge', codeChallenge);
+  url.searchParams.set('code_challenge_method', 'S256');
+  return url.toString();
+}
+
+/**
+ * Redeems an authorization code. `clientSecret` is sent only to a provider that
+ * requires one, so Spotify's exchange is the public-client shape: code, verifier,
+ * client id, redirect — and nothing that has to be kept on a server.
+ */
+export async function exchangeCode({
+  provider,
+  clientId,
+  clientSecret,
+  code,
+  codeVerifier,
+  redirectUri,
+  fetchImpl = fetch,
+}) {
+  const spec = PROVIDERS[provider];
+  if (!spec) throw new Error(`unknown provider: ${provider}`);
+  if (provider === 'google') {
+    return exchangeGoogleCode({ clientId, clientSecret, code, codeVerifier, redirectUri, fetchImpl });
+  }
+  return postForm(spec.token, {
+    grant_type: 'authorization_code',
+    code,
+    redirect_uri: redirectUri,
+    client_id: clientId,
+    code_verifier: codeVerifier,
+  }, fetchImpl);
+}
+
+/** Renews an access token at the provider that issued it. */
+export async function refreshAccessToken({
+  provider,
+  clientId,
+  clientSecret,
+  refreshToken,
+  fetchImpl = fetch,
+}) {
+  const spec = PROVIDERS[provider];
+  if (!spec) throw new Error(`unknown provider: ${provider}`);
+  if (provider === 'google') {
+    return refreshGoogleToken({ clientId, clientSecret, refreshToken, fetchImpl });
+  }
+  return postForm(spec.token, {
+    grant_type: 'refresh_token',
+    refresh_token: refreshToken,
+    client_id: clientId,
+  }, fetchImpl);
+}
+
+/** A human label for the connected account, whichever provider it is. */
+export async function fetchAccount({ provider, accessToken, fetchImpl = fetch }) {
+  if (provider === 'google') return fetchGoogleEmail({ accessToken, fetchImpl });
+  if (provider !== 'spotify') return null;
+  try {
+    const response = await fetchImpl(SPOTIFY_ME_ENDPOINT, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok) return null;
+    const body = await response.json();
+    for (const key of ['email', 'display_name', 'id']) {
+      const value = body?.[key];
+      if (typeof value === 'string' && value) return value;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /** Reads the account's own name for it, so the settings row can say who is connected. */
 export async function fetchGoogleEmail({ accessToken, fetchImpl = fetch }) {
   try {
@@ -289,20 +431,47 @@ export async function fetchGoogleEmail({ accessToken, fetchImpl = fetch }) {
  * the environment change that fixed it.
  */
 export function readConfig(env = process.env) {
+  return readProviderConfig('google', env);
+}
+
+/**
+ * The same, for either provider. Spotify needs no client secret: its exchange is
+ * the public-client PKCE shape, so only the client id and the relay's own key
+ * are required for it to work.
+ */
+export function readProviderConfig(provider = 'google', env = process.env) {
+  const spec = PROVIDERS[provider];
+  if (!spec) throw new Error(`unknown provider: ${provider}`);
+  const prefix = provider === 'google' ? 'GOOGLE_OAUTH' : 'SPOTIFY_OAUTH';
   return {
-    clientId: (env.GOOGLE_OAUTH_CLIENT_ID || '').trim(),
-    clientSecret: (env.GOOGLE_OAUTH_CLIENT_SECRET || '').trim(),
+    provider,
+    clientId: (env[`${prefix}_CLIENT_ID`] || '').trim(),
+    clientSecret: (env[`${prefix}_CLIENT_SECRET`] || '').trim(),
     key: deriveKey(env.AUTH_RELAY_SECRET || ''),
     publicUrl: (env.AUTH_PUBLIC_URL || 'https://traspotify.vercel.app').trim().replace(/\/+$/, ''),
   };
 }
 
+/** `true` when this deployment can actually complete [config]'s flow. */
 export function isConfigured(config) {
-  return Boolean(config.clientId && config.clientSecret && config.key);
+  const spec = PROVIDERS[config?.provider] || PROVIDERS.google;
+  const needsSecret = spec.usesSecret;
+  return Boolean(config?.clientId && config?.key && (!needsSecret || config?.clientSecret));
 }
 
-export function callbackUri(config) {
-  return `${config.publicUrl}/api/auth/google/callback`;
+/** The environment variables a given provider is missing, for the 503 page. */
+export function missingEnv(provider, config) {
+  const spec = PROVIDERS[provider] || PROVIDERS.google;
+  const prefix = provider === 'google' ? 'GOOGLE_OAUTH' : 'SPOTIFY_OAUTH';
+  const missing = [];
+  if (!config.clientId) missing.push(`${prefix}_CLIENT_ID`);
+  if (spec.usesSecret && !config.clientSecret) missing.push(`${prefix}_CLIENT_SECRET`);
+  if (!config.key) missing.push('AUTH_RELAY_SECRET');
+  return missing;
+}
+
+export function callbackUri(config, provider = config?.provider || 'google') {
+  return `${config.publicUrl}/api/auth/${provider}/callback`;
 }
 
 // ---- responses ----
@@ -385,7 +554,7 @@ export function notConfiguredPage(missing) {
 <body style="font:16px/1.5 system-ui; max-width:32rem; margin:4rem auto; padding:0 1rem">
 <h1>Sign-in is not configured</h1>
 <p>This deployment is missing ${escapeHtml(missing.join(', '))}. An administrator has to
-set them in the hosting environment before Traspotify can sign in with Google.</p>
+set them in the hosting environment before Traspotify can sign in with a provider.</p>
 </body></html>`;
 }
 

@@ -7,15 +7,27 @@
  */
 
 export interface RelayConfig {
+  provider?: 'google' | 'spotify';
   clientId: string;
   clientSecret: string;
   key: Buffer | null;
   publicUrl: string;
 }
 
+export type ProviderId = 'google' | 'spotify';
+
+export interface ProviderSpec {
+  id: ProviderId;
+  authorize: string;
+  token: string;
+  scopes: string[];
+  /** Whether the code exchange must carry a client secret. */
+  usesSecret: boolean;
+}
+
 export interface StartPayload {
   v: number;
-  kind: 'google-start';
+  kind: 'google-start' | 'spotify-start';
   provider: string;
   state: string;
   verifier: string;
@@ -26,7 +38,7 @@ export interface StartPayload {
 
 export interface ClaimPayload {
   v: number;
-  kind: 'google-claim';
+  kind: 'google-claim' | 'spotify-claim';
   provider: string;
   state: string;
   claimChallenge: string;
@@ -48,6 +60,11 @@ export const CLAIM_TTL_SECONDS: number;
 export const GOOGLE_AUTHORIZE_ENDPOINT: string;
 export const GOOGLE_TOKEN_ENDPOINT: string;
 export const GOOGLE_SCOPES: string[];
+export const SPOTIFY_AUTHORIZE_ENDPOINT: string;
+export const SPOTIFY_TOKEN_ENDPOINT: string;
+export const SPOTIFY_ME_ENDPOINT: string;
+export const SPOTIFY_SCOPES: string[];
+export const PROVIDERS: Record<ProviderId, ProviderSpec>;
 export const SUPPORTED_PROVIDERS: Set<string>;
 
 export function base64url(value: string | Buffer): string;
@@ -97,9 +114,47 @@ export function fetchGoogleEmail(input: {
   fetchImpl?: typeof fetch;
 }): Promise<string | null>;
 
+export function buildAuthorizeUrl(input: {
+  provider: ProviderId;
+  clientId: string;
+  redirectUri: string;
+  state: string;
+  codeChallenge: string;
+  scopes?: string[];
+}): string;
+
+export function exchangeCode(input: {
+  provider: ProviderId;
+  clientId: string;
+  clientSecret?: string;
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
+  fetchImpl?: typeof fetch;
+}): Promise<{ ok: boolean; status: number; body: any; text: string }>;
+
+export function refreshAccessToken(input: {
+  provider: ProviderId;
+  clientId: string;
+  clientSecret?: string;
+  refreshToken: string;
+  fetchImpl?: typeof fetch;
+}): Promise<{ ok: boolean; status: number; body: any; text: string }>;
+
+export function fetchAccount(input: {
+  provider: ProviderId;
+  accessToken: string;
+  fetchImpl?: typeof fetch;
+}): Promise<string | null>;
+
 export function readConfig(env?: Record<string, string | undefined>): RelayConfig;
+export function readProviderConfig(
+  provider?: ProviderId,
+  env?: Record<string, string | undefined>,
+): RelayConfig;
 export function isConfigured(config: RelayConfig): boolean;
-export function callbackUri(config: RelayConfig): string;
+export function missingEnv(provider: ProviderId, config: RelayConfig): string[];
+export function callbackUri(config: RelayConfig, provider?: ProviderId): string;
 
 export function returnPageHtml(input: { deepLink: string; title: string; message: string }): string;
 export function escapeHtml(value: unknown): string;
