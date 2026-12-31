@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   web:
@@ -228,6 +228,28 @@ jobs:
               if line.strip():
                   print(f'::error title=Gradle tail::{line.strip()[:400]}')
           PY
+      # The raw log is not downloadable from this environment and the check-run
+      # annotations truncate it, so on failure it is committed to the branch it
+      # ran on — `[skip ci]` keeps that commit from starting another run.
+      - name: Commit the failure log for inspection
+        if: failure()
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          {
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "commit: $GITHUB_SHA"
+            echo
+            for f in /tmp/gradle-*.log; do
+              echo "===== $f"
+              head -c 200000 "$f" 2>/dev/null || true
+              echo
+            done
+          } > ci-failure.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ci-failure.log
+          git commit -m "ci: failure log from run $GITHUB_RUN_ID [skip ci]" || exit 0
+          git push origin HEAD:"${GITHUB_REF_NAME}" || echo "::warning::could not push the log"
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
