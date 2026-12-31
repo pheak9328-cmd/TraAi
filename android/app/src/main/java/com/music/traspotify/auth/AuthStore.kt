@@ -103,8 +103,21 @@ class AuthStore(context: Context) {
         val remaining = sessions.filterNot { it.accountId == accountId }
         replaceSessions(remaining)
         val fallback = remaining.firstOrNull()
-        select(fallback?.accountId.orEmpty(), fallback?.activeProfileId)
-        prefs.edit().putString(KEY_COOKIE, fallback?.cookie).apply()
+        if (fallback == null) {
+            // No account left: remove the pointers rather than storing empty
+            // strings for them. `activeSession` already answers null for both,
+            // but a stored "" is a value a later migration has to special-case,
+            // and the next sign-in would inherit it as an "active" account id
+            // that names nothing.
+            prefs.edit()
+                .remove(KEY_ACTIVE_ACCOUNT)
+                .remove(KEY_ACTIVE_PROFILE)
+                .remove(KEY_COOKIE)
+                .apply()
+        } else {
+            select(fallback.accountId, fallback.activeProfileId)
+            prefs.edit().putString(KEY_COOKIE, fallback.cookie).apply()
+        }
         BrowserSession.clearGoogleCookies()
         return fallback
     }
