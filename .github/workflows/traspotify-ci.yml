@@ -140,12 +140,27 @@ jobs:
       - name: Annotate failures
         if: failure()
         run: |
-          cat /tmp/gradle-*.log 2>/dev/null \
-            | grep -E '^(e: |w: .*error|FAILURE:|.*> Task .* FAILED|.*[Ee]rror:|.*Unresolved reference)' \
-            | head -60 \
-            | while IFS= read -r line; do echo "::error title=Gradle::$line"; done
-          echo "--- last 80 lines of each log ---"
-          for f in /tmp/gradle-*.log; do echo "== $f"; tail -80 "$f"; done | head -200
+          python3 - <<'PY'
+          import glob, re
+          lines = []
+          for path in sorted(glob.glob('/tmp/gradle-*.log')):
+              try:
+                  with open(path, errors='replace') as handle:
+                      lines.extend(handle.read().splitlines())
+              except OSError:
+                  pass
+          interesting = [line for line in lines if re.search(
+              r'(^e: |What went wrong|Caused by|Could not resolve|could not be found|'
+              r'Unresolved reference|Task .* FAILED|Execution failed|error:|'
+              r'No matching variant|Compilation error|> A failure occurred)', line)]
+          # The reason first, then the tail, because a Gradle failure usually
+          # says what happened somewhere near the end of its output.
+          picked = interesting[:40] + ['--- tail ---'] + lines[-40:]
+          print('\n'.join(picked[-120:]))
+          for chunk_start in range(0, len(picked), 3):
+              chunk = ' | '.join(picked[chunk_start:chunk_start + 3])
+              print(f'::error title=Gradle::{chunk[:900]}')
+          PY
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
