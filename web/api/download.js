@@ -23,24 +23,24 @@ const APPS = {
     selfHosted: {
       arm64: {
         path: '/apk/traspotify-arm64.apk',
-        sizeBytes: 36290010,
-        version: 'v1.10.23',
+        sizeBytes: 36330126,
+        version: 'v1.10.24',
       },
     },
-    fallbackVersion: 'v1.10.23',
-    fallbackSizeBytes: 36290010,
+    fallbackVersion: 'v1.10.24',
+    fallbackSizeBytes: 36330126,
     fallbackUrl:
-      'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.23/Traspotify-v1.10.23_arm64-v8a.apk',
+      'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.24/Traspotify-v1.10.24_arm64-v8a.apk',
     // Used when the API call fails and the visitor asked for ?abi=universal
     // (or for a 32-bit build, which is smaller than the arm64 one).
     fallbackByAbi: {
       universal: {
-        sizeBytes: 50429554,
-        url: 'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.23/Traspotify.apk',
+        sizeBytes: 50469670,
+        url: 'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.24/Traspotify.apk',
       },
       armv7: {
-        sizeBytes: 29588064,
-        url: 'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.23/Traspotify-v1.10.23_armeabi-v7a.apk',
+        sizeBytes: 29628180,
+        url: 'https://github.com/pheak9328-cmd/TraAi/releases/download/v1.10.24/Traspotify-v1.10.24_armeabi-v7a.apk',
       },
     },
   },
@@ -48,7 +48,7 @@ const APPS = {
     name: 'Tra Create',
     repo: 'pheak9328-cmd/Tra-Create',
     assetName: 'Tra-Create.apk',
-    fallbackVersion: 'v1.10.23',
+    fallbackVersion: 'v1.10.24',
     fallbackSizeBytes: 1298417,
     fallbackUrl: 'https://github.com/pheak9328-cmd/Tra-Create/releases/latest/download/Tra-Create.apk',
   },
