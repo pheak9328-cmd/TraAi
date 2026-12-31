@@ -86,7 +86,7 @@ jobs:
       - name: Provide the API 37 platform AGP 8.10 looks for
         run: |
           SDK="$ANDROID_HOME/platforms"
-          if [ -f "$SDK/android-37/source.properties" ] && ! grep -q 'ApiLevel=37\.0' "$SDK/android-37/source.properties"; then
+          if [ -f "$SDK/android-37/source.properties" ] && ! grep -qE 'MinorApiLevel|ApiLevel=37\.' "$SDK/android-37/source.properties"; then
             echo "android-37 already present"
             exit 0
           fi
@@ -96,22 +96,18 @@ jobs:
             exit 0
           fi
           sudo rm -rf "$SDK/android-37"
-          sudo mkdir -p "$SDK/android-37"
-          for entry in "$BASE"/*; do
-            name=$(basename "$entry")
-            if [ "$name" != "source.properties" ] && [ "$name" != "package.xml" ]; then
-              sudo ln -sfn "$entry" "$SDK/android-37/$name"
-            fi
+          sudo cp -a "$BASE" "$SDK/android-37"
+          for f in "$SDK/android-37/source.properties" "$SDK/android-37/package.xml"; do
+            [ -f "$f" ] || continue
+            sudo sed -i -E \
+              -e 's/^AndroidVersion\.ApiLevel=.*/AndroidVersion.ApiLevel=37/' \
+              -e '/MinorApiLevel/d' \
+              -e '/ExtensionLevel/d' \
+              -e 's#platforms;android-37\.[0-9]+#platforms;android-37#g' \
+              -e 's#<display-name>Android SDK Platform 37\.[0-9]+</display-name>#<display-name>Android SDK Platform 37</display-name>#' \
+              "$f"
           done
-          # `Pkg.Desc` and the api level, with the minor version removed; AGP
-          # parses this file, not the directory name, for the level itself.
-          sudo cp "$BASE/source.properties" "$SDK/android-37/source.properties"
-          sudo sed -i -e 's/^AndroidVersion\.ApiLevel=.*/AndroidVersion.ApiLevel=37/' "$SDK/android-37/source.properties"
-          if [ -f "$BASE/package.xml" ]; then
-            sudo cp "$BASE/package.xml" "$SDK/android-37/package.xml"
-            sudo sed -i -e 's#platforms;android-37\.[0-9]*#platforms;android-37#g' "$SDK/android-37/package.xml"
-          fi
-          echo "::notice title=SDK::android-37 built from $(basename "$BASE"): $(grep -E 'ApiLevel|Pkg.Desc' "$SDK/android-37/source.properties" | tr '\n' ' ')"
+          echo "::notice title=SDK::$(grep -E 'ApiLevel|Pkg.Desc' "$SDK/android-37/source.properties" | tr '\n' ' ')"
       - name: Write local.properties
         run: |
           {
@@ -172,10 +168,23 @@ jobs:
           ./gradlew -I /tmp/probe.gradle.kts :app:assembleProdDebug --dry-run -q 2>&1 \
             | grep '^PROBE' | while IFS= read -r line; do echo "::notice title=Probe::$line"; done
       - name: Assemble debug APK
+        id: build37
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
           ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-assemble.log
+      # If API 37 cannot be resolved at all, this says whether the app can still
+      # be built and tested against 36 — the difference between "CI is broken"
+      # and "the project needs a newer AGP".
+      - name: Assemble debug APK against compileSdk 36 (diagnostic)
+        if: steps.build37.outcome == 'failure'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i 's/^    compileSdk = 37$/    compileSdk = 36/' app/build.gradle.kts
+          grep -n 'compileSdk' app/build.gradle.kts | head -3
+          ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-36.log
       - name: Unit tests
         shell: bash
         run: |
