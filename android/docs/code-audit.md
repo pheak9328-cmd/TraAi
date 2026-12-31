@@ -124,27 +124,6 @@ travels — a decision for the maintainer, not a free win, and the reason
 `lastfm.relay` defaults to false. Until it is switched on, the secret is still
 in the APK: rotate the key if a production build has shipped with it.
 
-### H3 — Nothing builds or tests the Android app in CI *(reported, blocks shipping)*
-
-`main`'s release pipeline is red at Gradle configuration, and so is every branch:
-`:app` fails with `Android Gradle Plugin: project ':app' does not specify
-`compileSdk``, thrown from AGP's `afterEvaluate` before any task runs. The
-extension is reachable but **empty** — `CompileSdk=null`, and filling it in by
-hand moves the error to `Namespace not specified`, the first statement of the
-same `android { }` block — on a script that compiles and for which Gradle prints
-`> Configure project :app`.
-
-Ruled out by experiment (each with its own CI run): the runner's SDK layout
-(synthetic `platforms/android-37`), the value 37 (`compileSdk = 36`), the task
-(`assembleProdRelease`), this branch's changes (base revision of the script),
-AGP/Gradle version (8.13.0/8.13), and a stale Gradle cache. Full evidence and the
-three next steps for a machine with a JDK are in
-[`ci-build-failure.md`](ci-build-failure.md).
-
-Not caused by anything in this audit's fixes: the failure reproduces on the app
-script at its base revision, and runs from 8 December were green with the same
-`compileSdk = 37`.
-
 ## Medium
 
 ### M1 — The YouTube cookie falls back to plaintext prefs *(accepted)*
@@ -256,3 +235,4 @@ allocation is bounded by twice the size that gets written and the final
 | Backup of credential stores | `backup_rules.xml` and `data_extraction_rules.xml` exclude every credential file, including the new `traspotify_oauth_secure.xml` |
 | APK update integrity | `AppUpdateChecker` verifies the published SHA-256 and the asset size before handing the file to the installer |
 | Web workspace type safety | `corepack pnpm typecheck` clean across `shared`, `app`, `extension` |
+| A `/*` inside a block comment | Kotlin block comments nest, so a route glob quoted in prose (`/api/auth/spotify/*`) opened a second comment and commented out the rest of the file — for `app/build.gradle.kts` that was the whole `android { }` block. Two files did it; a scanner over `android/**/*.kt,*.kts` now reports them balanced, and CI builds and runs the suite, so the next one fails loudly |
