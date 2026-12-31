@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   web:
-    name: Web (${{ matrix.package }})
+    name: Web typecheck + tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -91,14 +91,26 @@ jobs:
           printf '\nkotlin.daemon.jvmargs=-Xmx2g\norg.gradle.workers.max=2\n' >> gradle.properties
           free -h
       - run: chmod +x gradlew
-      # The exact command the brief asks for: debug APK, the app's unit tests,
-      # and the shared-UI JVM tests.
+      # The exact commands the brief asks for: debug APK, the app's unit tests,
+      # and the shared-UI JVM tests. `tee` keeps the output because the job log
+      # is not always downloadable, while a check-run annotation always is.
       - name: Assemble debug APK
-        run: ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2
+        run: ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-assemble.log
       - name: Unit tests
-        run: ./gradlew :app:testProdDebugUnitTest --stacktrace --max-workers=2
+        run: ./gradlew :app:testProdDebugUnitTest --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-app-tests.log
       - name: Shared UI tests
-        run: ./gradlew :sharedUi:jvmTest --stacktrace --max-workers=2
+        run: ./gradlew :sharedUi:jvmTest --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-shared-tests.log
+      # Annotations are readable through the check-run API, so the reason for a
+      # red build travels even when the raw log cannot be fetched.
+      - name: Annotate failures
+        if: failure()
+        run: |
+          cat /tmp/gradle-*.log 2>/dev/null \
+            | grep -E '^(e: |w: .*error|FAILURE:|.*> Task .* FAILED|.*[Ee]rror:|.*Unresolved reference)' \
+            | head -60 \
+            | while IFS= read -r line; do echo "::error title=Gradle::$line"; done
+          echo "--- last 80 lines of each log ---"
+          for f in /tmp/gradle-*.log; do echo "== $f"; tail -80 "$f"; done | head -200
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
