@@ -211,27 +211,22 @@ jobs:
         if: failure()
         run: |
           python3 - <<'PY'
-          import glob, re
-          lines = []
+          import glob
+          log = ''
           for path in sorted(glob.glob('/tmp/gradle-*.log')):
               try:
-                  with open(path, errors='replace') as handle:
-                      lines.extend(handle.read().splitlines())
+                  log += open(path, errors='replace').read()
               except OSError:
                   pass
-          interesting = [line for line in lines if re.search(
-              r'(^e: |What went wrong|Caused by|Could not resolve|could not be found|'
-              r'Unresolved reference|Task .* FAILED|Execution failed|error:|'
-              r'No matching variant|Compilation error|> A failure occurred)', line)]
-          # The reason first, then the tail, because a Gradle failure usually
-          # says what happened somewhere near the end of its output.
-          picked = (['--- head ---'] + lines[:60]
-                    + interesting[:40]
-                    + ['--- tail ---'] + lines[-40:])
-          print('\n'.join(picked[-120:]))
-          for chunk_start in range(0, len(picked), 3):
-              chunk = ' | '.join(picked[chunk_start:chunk_start + 3])
-              print(f'::error title=Gradle::{chunk[:900]}')
+          lines = log.splitlines()
+          start = next((i for i, l in enumerate(lines) if 'What went wrong' in l), max(0, len(lines) - 60))
+          window = lines[start:start + 46]
+          for line in window:
+              if line.strip():
+                  print(f'::error title=Gradle::{line.strip()[:900]}')
+          for line in lines[-4:]:
+              if line.strip():
+                  print(f'::error title=Gradle tail::{line.strip()[:400]}')
           PY
       - name: Upload test reports
         if: always()
