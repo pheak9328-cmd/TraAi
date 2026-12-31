@@ -1,0 +1,26 @@
+// Diagnostic only (Groovy, so no Kotlin type inference to fight): reads the
+// `android` extension before AGP's own afterEvaluate callback runs, and repairs
+// a null `compileSdk` when it finds one.
+gradle.beforeProject { p ->
+    p.afterEvaluate {
+        def ext = p.extensions.findByName('android')
+        if (ext == null) return
+        def value = null
+        try {
+            value = ext.class.methods.find { it.name == 'getCompileSdkVersion' }?.invoke(ext)
+        } catch (Throwable t) {
+            value = "err:${t.message}"
+        }
+        println "PROBE ${p.path}: ext=${ext.class.simpleName} compileSdkVersion=${value}"
+        if (value == null) {
+            def setter = ext.class.methods.find { it.name == 'compileSdkVersion' && it.parameterCount == 1 }
+            println "PROBE ${p.path}: setter=${setter}"
+            try {
+                setter?.invoke(ext, 37)
+                println "PROBE ${p.path}: set compileSdk 37"
+            } catch (Throwable t) {
+                println "PROBE ${p.path}: set failed ${t.message}"
+            }
+        }
+    }
+}
