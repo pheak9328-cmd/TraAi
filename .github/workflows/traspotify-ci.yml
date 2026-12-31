@@ -171,7 +171,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 2>&1 | tee /tmp/gradle-assemble.log
+          ./gradlew :app:assembleProdDebug --stacktrace --max-workers=2 \
+            -I ci/probe.init.gradle.kts 2>&1 | tee /tmp/gradle-assemble.log
       - name: Unit tests
         shell: bash
         run: |
