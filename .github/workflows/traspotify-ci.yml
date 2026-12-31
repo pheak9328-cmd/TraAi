@@ -97,6 +97,17 @@ jobs:
       # and `pipefail` is what keeps `tee` from turning a failed Gradle run into
       # a successful one. A green step here means Gradle exited zero, not that
       # the file was written.
+      # Diagnostics that always run, because the reason a build is red is worth
+      # more than the fact that it is.
+      - name: Toolchain diagnostic
+        continue-on-error: true
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "--- platforms ---"; ls "$ANDROID_HOME/platforms" 2>/dev/null || echo none
+          echo "--- build-tools ---"; ls "$ANDROID_HOME"/build-tools 2>/dev/null || echo none
+          echo "--- local.properties ---"; cat local.properties
+          echo "--- compileSdk/targetSdk in app ---"; grep -n "compileSdk\|targetSdk" app/build.gradle.kts | head
+          echo "--- gradle ---"; ./gradlew --version 2>&1 | tail -12
       - name: Assemble debug APK
         shell: bash
         run: |
@@ -155,7 +166,9 @@ jobs:
               r'No matching variant|Compilation error|> A failure occurred)', line)]
           # The reason first, then the tail, because a Gradle failure usually
           # says what happened somewhere near the end of its output.
-          picked = interesting[:40] + ['--- tail ---'] + lines[-40:]
+          picked = (['--- head ---'] + lines[:60]
+                    + interesting[:40]
+                    + ['--- tail ---'] + lines[-40:])
           print('\n'.join(picked[-120:]))
           for chunk_start in range(0, len(picked), 3):
               chunk = ' | '.join(picked[chunk_start:chunk_start + 3])
